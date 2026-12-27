@@ -6,6 +6,7 @@ function mark(i) { sel = i; [...list.children].forEach((e, k) => e.classList.tog
 chrome.webview.addEventListener('message', (e) => {
   d = e.data;
   applyTheme(d.theme, d.accent, d.own);
+  if (d.first && d.anim && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.animate([{ opacity: 0, translate: '0 -8px' }, {}], { duration: 150, easing: 'ease-out' });
   inp.hidden = d.kind !== 'palette';
   if (d.kind === 'palette' && d.first) { inp.placeholder = d.hint || ''; inp.value = d.value || ''; setTimeout(() => { inp.focus(); inp.select(); }, 30); }
   list.replaceChildren(...d.items.map((it, i) => {

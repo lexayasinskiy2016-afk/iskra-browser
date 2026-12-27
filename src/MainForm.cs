@@ -22,7 +22,7 @@ namespace Iskra
         static readonly Dictionary<string, CoreWebView2DownloadOperation> downloads = new Dictionary<string, CoreWebView2DownloadOperation>();
         static MainForm main;
 
-        class Page { public string Id, Host = ""; public WebView2 View; public Task Ready; public Rectangle Rect; public bool Shown; public int Blocked; public DateTime Seen = DateTime.Now; }
+        class Page { public string Id, Host = "", Motion; public WebView2 View; public Task Ready; public Rectangle Rect; public bool Shown; public int Blocked; public DateTime Seen = DateTime.Now; }
 
         readonly bool secret;
         readonly WebView2 ui = new WebView2(), popup = new WebView2();
@@ -32,7 +32,7 @@ namespace Iskra
         int seq;
         bool uiReady, started, popupShown, updates, looking, tell;
         DateTime nextLook = DateTime.Now.AddSeconds(15);
-        static string gestures;
+        static string gestures, motion;
         Dictionary<string, object> text = new Dictionary<string, object>();
         string T(string s) => text.TryGetValue(s, out var v) && v is string t && t != "" ? t : s;
         string full;
@@ -146,10 +146,11 @@ namespace Iskra
                     }
                     if (!secret)
                     {
-                        Filters.Gestures = B(m, "gestures"); updates = B(m, "updates");
+                        Filters.Gestures = B(m, "gestures"); updates = B(m, "updates"); Filters.Motion = B(m, "motion");
                         Filters.Focus = ((IEnumerable)m["focus"]).Cast<string>().ToArray();
                     }
                     text = (Dictionary<string, object>)m["text"];
+                    foreach (var x in pages.Values.ToList()) if (x.Ready.IsCompleted) await Smooth(x);
                     BackColor = ColorTranslator.FromHtml(S(m, "bg"));
                     var scheme = B(m, "night") ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
                     foreach (var x in pages.Values) if (x.View.CoreWebView2 != null) x.View.CoreWebView2.Profile.PreferredColorScheme = scheme;
@@ -285,6 +286,7 @@ namespace Iskra
             c.SourceChanged += (s, e) => State();
             c.HistoryChanged += (s, e) => State();
             c.DocumentTitleChanged += (s, e) => State();
+            if (!hidden) await Smooth(p);
             c.DOMContentLoaded += async (s, e) => await Guard(async () => { if (Filters.Gestures) await c.ExecuteScriptAsync(gestures ??= File.ReadAllText(Path.Combine(Program.App, "data", "gestures.js"), Encoding.UTF8)); await Style(p); });
             c.NavigationCompleted += async (s, e) =>
             {
@@ -336,6 +338,14 @@ namespace Iskra
             p.View.KeyDown += Keys_;
             p.View.GotFocus += (s, e) => { focus = id; Send("focused", new { id }); };
             p.View.ZoomFactorChanged += (s, e) => Send("zoom", new { id, value = Math.Round(p.View.ZoomFactor * 100) });
+        }
+        /// Плавные анимации сайтов: скрипт добавляется или убирается для следующих страниц вкладки.
+        async Task Smooth(Page p)
+        {
+            var c = p.View.IsDisposed ? null : p.View.CoreWebView2;
+            if (c == null || p.Id.StartsWith("q") || (p.Motion != null) == Filters.Motion) return;
+            if (Filters.Motion) { p.Motion = ""; p.Motion = await c.AddScriptToExecuteOnDocumentCreatedAsync(motion ??= File.ReadAllText(Path.Combine(Program.App, "data", "motion.js"), Encoding.UTF8)); }
+            else { string was = p.Motion; p.Motion = null; if (was != "") c.RemoveScriptToExecuteOnDocumentCreated(was); }
         }
         /// Стили добавляются через adoptedStyleSheets: их не запрещает политика безопасности сайта.
         async Task Style(Page p)

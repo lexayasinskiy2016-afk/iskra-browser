@@ -9,7 +9,7 @@ namespace Iskra
     /// Рекламные домены и элементы, которые нужно скрыть на отдельных сайтах.
     static class Filters
     {
-        public static bool Gestures; public static string[] Focus = new string[0];
+        public static bool Gestures, Motion; public static string[] Focus = new string[0];
         public static bool Closed(string h) => Focus.Any(s => h == s || h.EndsWith("." + s));
         static volatile HashSet<string> hosts = new HashSet<string>();
         static volatile Dictionary<string, string[]> hide = new Dictionary<string, string[]>();

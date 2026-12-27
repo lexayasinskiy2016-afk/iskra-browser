@@ -81,13 +81,13 @@ async function checkPage(w) {
   w.bad = 0; const L = linesOf(text, w.dig), first = !w.seen, seen = new Set(w.seen), fresh = [];
   for (const s of L) { const h = lineKey(s, w.dig); if (!seen.has(h)) { seen.add(h); fresh.push(s.slice(0, 160)); } }
   w.seen = [...seen].slice(-3000);
-  if (!first && fresh.length) { w.news = [...fresh, ...(w.news || [])].slice(0, 6); w.when = Date.now(); send('notify', { title: tr('Изменилось: {}', w.t), text: fresh[0], url: w.u }); toast(tr('Изменилось: {}', w.t)); }
+  if (!first && fresh.length) { const good = fresh.filter((s) => s.length > 14 && /\s/.test(s)); w.news = [...(good.length ? good : fresh), ...(w.news || [])].slice(0, 6); w.when = Date.now(); if (!hello) { send('notify', { title: tr('Изменилось: {}', w.t), text: w.news[0], url: w.u }); toast(tr('Изменилось: {}', w.t)); } }
   save();
 }
-async function watchTick(force) {
+async function watchTick(force, age = 0) { // age: не трогать страницы, проверенные меньше стольких минут назад
   if (secret || watching) return;
   watching = true; if (side === 'watch') fillSide();
-  try { for (const w of [...plural('watch')]) { if ((!force && (gaming || Date.now() - (w.last || 0) < w.every * 60e3)) || isDistract(w.u)) continue; await checkPage(w); watchMark(); if (side === 'watch') fillSide(); } }
+  try { for (const w of [...plural('watch')]) { if ((!force && (gaming || Date.now() - (w.last || 0) < w.every * 60e3)) || (age && Date.now() - (w.last || 0) < age * 60e3) || isDistract(w.u)) continue; await checkPage(w); watchMark(); hello?.news?.(); if (side === 'watch') fillSide(); } }
   finally { watching = false; watchMark(); if (side === 'watch') fillSide(); }
 }
 const watchMark = () => $('#rail [data-p=tools]').classList.toggle('live', plural('watch').some((w) => w.news?.length));
