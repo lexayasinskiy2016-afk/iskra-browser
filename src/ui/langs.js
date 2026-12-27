@@ -1,6 +1,21 @@
 'use strict';
 // Русская надпись: [українська, English, polski, Deutsch]
 const WORDS = {
+  "Плитки": ["Плитки", "Tiles", "Kafelki", "Kacheln"],
+  "Кольцо": ["Кільце", "Ring", "Pierścień", "Ring"],
+  "Столбик": ["Стовпчик", "Stack", "Kolumna", "Gestapelt"],
+  "Неон": ["Неон", "Neon", "Neon", "Neon"],
+  "Точки": ["Крапки", "Dots", "Kropki", "Punkte"],
+  "Назовите город Огоньку": ["Назвіть місто Вогнику", "Tell Ogonyok your city", "Podaj Ognikowi miasto", "Nenne Ogonjok deine Stadt"],
+  "Эта страница": ["Ця сторінка", "This page", "Ta strona", "Diese Seite"],
+  "Видео и звук": ["Відео та звук", "Video and sound", "Wideo i dźwięk", "Video und Ton"],
+  "Вид": ["Вигляд", "View", "Widok", "Ansicht"],
+  "Учёба": ["Навчання", "Study", "Nauka", "Lernen"],
+  "Инструменты и игры": ["Інструменти та ігри", "Tools and games", "Narzędzia i gry", "Werkzeuge und Spiele"],
+  "Огонёк": ["Вогник", "Ogonyok", "Ognik", "Ogonjok"],
+  "Внешний вид": ["Зовнішній вигляд", "Appearance", "Wygląd", "Aussehen"],
+  "Новый": ["Новий", "New", "Nowy", "Neu"],
+  "Классический": ["Класичний", "Classic", "Klasyczny", "Klassisch"],
   "ясно": ["ясно", "clear", "bezchmurnie", "klar"],
   "почти ясно": ["майже ясно", "mostly clear", "prawie bezchmurnie", "fast klar"],
   "облачно с просветами": ["хмарно з проясненнями", "partly cloudy", "częściowe zachmurzenie", "teils bewölkt"],

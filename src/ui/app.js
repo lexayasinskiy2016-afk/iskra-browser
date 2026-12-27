@@ -9,7 +9,7 @@ const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 
 const ENGINES = { google: ['Google', 'https://www.google.com/search?q='], yandex: ['Яндекс', 'https://yandex.ru/search/?text='], duck: ['DuckDuckGo', 'https://duckduckgo.com/?q='], bing: ['Bing', 'https://www.bing.com/search?q='] };
 const D = {
-  settings: { theme: 'coal', accent: '', search: 'google', ads: true, restore: true, autopip: true, live: '', own: '141a2b1d2540f0f2ffff8ad4', tasks: true, gestures: true, updates: true, anim: true, hello: true, lang: '' },
+  settings: { theme: 'ember', look: 'neo', accent: '', search: 'google', ads: true, restore: true, autopip: true, live: '', own: '141a2b1d2540f0f2ffff8ad4', tasks: true, gestures: true, updates: true, anim: true, hello: true, lang: '' },
   bookmarks: [], history: [], downloads: [], allow: [], dark: [], notes: '', blocked: 0, session: [], active: 0, sideW: 400, tasks: [], names: '', best: 0, records: {}, focus: { until: 0, sites: 'youtube.com, tiktok.com, instagram.com, twitch.tv, roblox.com, netflix.com' },
   spaces: [{ id: 's1', name: 'Главное' }], space: 's1',
   panels: [{ id: 'pTg', url: 'https://web.telegram.org/a/', title: 'Telegram' }, { id: 'pWa', url: 'https://web.whatsapp.com/', title: 'WhatsApp' }, { id: 'pMu', url: 'https://music.youtube.com/', title: 'YouTube Music' }],
@@ -47,7 +47,7 @@ function save() {
 }
 function config() {
   const t = applyTheme(D.settings.theme, D.settings.accent, D.settings.own);
-  document.body.classList.toggle('anim', !!D.settings.anim);
+  document.body.classList.toggle('anim', !!D.settings.anim); document.body.classList.toggle('neo', D.settings.look !== 'old'); wallBody();
   send('config', { ads: D.settings.ads, allow: D.allow, dark: D.dark, bg: t[2], night: !!t[1], gestures: D.settings.gestures, updates: D.settings.updates, motion: D.settings.anim, focus: focusHosts(), text: hostText() });
 }
 
@@ -184,7 +184,7 @@ function paint() {
   $('#star').classList.toggle('act', D.bookmarks.some((b) => b.url === c.url));
   $('#readB').disabled = !web; $('#readB').classList.toggle('act', !!c.reader); $('#splitB').classList.toggle('act', !!split?.includes(c));
   $('#priv').hidden = !secret; if (fresh) $('#upd').title = tr('Готова версия {}. Нажмите, чтобы перезапустить', fresh);
-  document.body.classList.toggle('zen', zen);
+  document.body.classList.toggle('zen', zen); document.body.classList.toggle('busy', !!c.loading && !hello);
   paintRail(); paintPanes();
 }
 function paintRail() {
@@ -217,10 +217,10 @@ function startView(t) {
   const list = [...D.bookmarks, ...(secret ? [] : [...D.history].sort((a, b) => b.n - a.n))].filter((x) => { const h = host(x.url); return h && !seen.has(h) && seen.add(h); }).slice(0, 12);
   const dial = el('div', { className: 'dial' }, ...list.map((x) => { const b = el('button', { title: x.url, onclick: (e) => (e.ctrlKey ? open(x.url, true) : go(x.url, t)) }, badge(x.url, x.title, x.icon, true), el('span', { textContent: nameOf(x) })); b.onauxclick = (e) => { if (e.button === 1) open(x.url, true); }; return b; }));
   const note = el('p', { className: 'n', textContent: secret ? 'Инкогнито: история и куки исчезнут, когда вы закроете окно. Скачанные файлы останутся, а провайдер и сами сайты по-прежнему видят ваши посещения.' : D.blocked ? tr('Заблокировано рекламы и слежки: {}', D.blocked.toLocaleString(lang)) : 'Нажмите Ctrl+K: быстрые команды найдут вкладку, сайт или нужное действие.' });
-  const cv = el('canvas'), v = el('div', { className: 'start' }, cv, el('div', {}, f, dial, D.settings.tasks && !secret && D.tasks.length ? tasksView() : null, note));
+  const cv = el('canvas'), v = el('div', { className: 'start' }, cv, el('div', { className: 'col' }, el('div', { className: 'find' }, f, secret ? null : el('button', { className: 'sit', type: 'button', title: 'Огонёк: погода и новое на сайтах', onclick: showHello }, flame())), dial, note));
+  dial.after(widgets(v));
   const w = !secret && wall.get(); if (w) { v.classList.add('wall'); v.style.backgroundImage = `linear-gradient(#0006,#000a),url(${w})`; }
   v.children[1].prepend(...clockBox(v, v.children[1]));
-  if (!secret) v.append(el('button', { className: 'mini', title: 'Огонёк: погода и новое на сайтах', onclick: showHello }, flame()));
   if (D.settings.live !== 'none' && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(() => live(cv, D.settings.live));
   return v;
 }
@@ -243,7 +243,7 @@ function sparks(cv) {
 function errorView(t) {
   const m = { Focus: ['Идёт «Фокус»', 'Этот сайт закрыт до конца таймера. Закончить раньше можно в инструментах.'], HostNameNotResolved: ['Сайт не найден', 'Проверьте адрес и подключение к интернету.'], Disconnected: ['Нет подключения к интернету', 'Проверьте сеть и попробуйте снова.'], Timeout: ['Сайт не отвечает', 'Попробуйте чуть позже.'], Crashed: ['Страница перестала работать', 'Обычно помогает перезагрузка.'], InvalidUrl: ['Неверный адрес', 'Проверьте, нет ли опечатки.'] };
   const [h, p] = /^Certificate|^ClientCertificate/.test(t.error) ? ['Соединение небезопасно', 'Сертификат сайта не прошёл проверку, поэтому страница не открыта. Проверьте дату на компьютере.'] : m[t.error] || ['Не удалось открыть сайт', 'Сайт недоступен или отклонил соединение.'];
-  return el('div', { className: 'err' }, el('div', {}, el('h1', { textContent: h }), el('p', { textContent: p }), el('p', { textContent: t.url }), el('button', { className: 'btn main', textContent: 'Попробовать снова', onclick: () => go(t.url, t) })));
+  return el('div', { className: 'err' }, el('div', {}, flame(t.error === 'Focus' ? 'nap' : 'sad'), el('h1', { textContent: h }), el('p', { textContent: p }), el('p', { textContent: t.url }), el('button', { className: 'btn main', textContent: 'Попробовать снова', onclick: () => go(t.url, t) })));
 }
 async function toggleReader() {
   const t = cur;
@@ -309,7 +309,7 @@ const VIEWS = {
     const check = (k, t, note) => row(t, note, el('input', { type: 'checkbox', checked: s[k], onchange: (e) => set(k, e.target.checked) }));
     const wipe = (t, what) => { const b = el('button', { className: 'btn', textContent: t }); b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Точно? Ещё раз'; setTimeout(() => { delete b.dataset.sure; b.textContent = t; }, 3000); return; } if (what === 'history') { D.history = []; closed = []; draw(); toast('История очищена'); } else send('clear', { what }); fillSide(); }; return b; };
     const drop = (title, key) => (D[key].length ? [el('h3', { textContent: title }), ...D[key].map((h) => el('div', { className: 'row' }, el('span', {}, el('span', { textContent: h })), kill('Убрать', () => { D[key] = D[key].filter((x) => x !== h); config(); send('restyle', { host: h }); })))] : []);
-    return [row('Язык', '', el('select', { id: 'lang', onchange: (e) => { setLang(e.target.value); set('lang', e.target.value); els.forEach((e) => { e.dataset.k = ''; }); } }, ...Object.entries(LANGS).map(([k, v]) => el('option', { value: k, textContent: v, selected: lang === k })))), el('h3', { textContent: 'Тема' }), el('div', { className: 'themes' }, ...Object.entries(THEMES).map(([k, t]) => { const b = el('button', { className: s.theme === k ? 'on' : '', onclick: () => set('theme', k) }, el('span', { textContent: t[0] }), el('i')); b.style.background = t[3]; b.style.color = t[5]; b.lastChild.style.background = t[7]; return b; })),
+    return [row('Язык', '', el('select', { id: 'lang', onchange: (e) => { setLang(e.target.value); set('lang', e.target.value); els.forEach((e) => { e.dataset.k = ''; }); } }, ...Object.entries(LANGS).map(([k, v]) => el('option', { value: k, textContent: v, selected: lang === k })))), row('Внешний вид', '', el('select', { id: 'look', onchange: (e) => { set('look', e.target.value); layout(); } }, ...[['neo', 'Новый'], ['old', 'Классический']].map(([k, n]) => el('option', { value: k, textContent: n, selected: s.look === k })))), el('h3', { textContent: 'Тема' }), el('div', { className: 'themes' }, ...Object.entries(THEMES).map(([k, t]) => { const b = el('button', { className: s.theme === k ? 'on' : '', onclick: () => set('theme', k) }, el('span', { textContent: t[0] }), el('i')); b.style.background = t[3]; b.style.color = t[5]; b.lastChild.style.background = t[7]; return b; })),
       ...(s.theme === 'own' ? ownView(set) : []), s.theme === 'own' ? null : row('Свой цвет', '', el('span', { className: 'cl' }, s.accent ? el('button', { className: 'btn', textContent: 'Сбросить', onclick: () => set('accent', '') }) : null, el('input', { type: 'color', value: s.accent || THEMES[s.theme]?.[7] || '#ff7a3d', onchange: (e) => set('accent', e.target.value) }))),
       el('div', { className: 'set' }, el('span', {}, 'Свой фон', el('small', { textContent: 'Картинка на стартовой странице' })), el('span', { className: 'cl' }, wall.get() ? el('button', { className: 'btn', textContent: 'Убрать', onclick: () => { wall.del(); set('theme', s.theme); } }) : null, el('button', { className: 'btn', textContent: 'Выбрать', onclick: () => { const i = el('input', { type: 'file', accept: 'image/*' }); i.onchange = async () => { if (i.files[0] && await pickWall(i.files[0])) set('theme', s.theme); }; i.click(); } }))),
       el('h3', { textContent: 'Работа' }), row('Поиск', '', el('select', { onchange: (e) => set('search', e.target.value) }, ...Object.entries(ENGINES).map(([k, v]) => el('option', { value: k, textContent: v[0], selected: s.search === k })))),
@@ -348,35 +348,35 @@ function actions() {
     { icon: 'plus', label: 'Новая вкладка', note: 'Ctrl+T', run: () => newTab() },
     secret ? null : { icon: 'mask', label: 'Окно инкогнито', note: 'Ctrl+Shift+N', run: () => send('secret') },
     closed.length ? { icon: 'back', label: 'Вернуть закрытую вкладку', note: 'Ctrl+Shift+T', run: reopen } : null, { sep: true },
-    web ? { icon: 'book', label: c.reader ? 'Выйти из режима чтения' : 'Режим чтения', note: 'F9', run: toggleReader } : null,
-    { icon: 'pen', label: 'Доска для рисования', run: newBoard },
-    { icon: 'split', label: split?.includes(c) ? 'Убрать второй экран' : 'Разделить экран', note: 'Ctrl+Shift+E', run: () => toggleSplit() },
-    web && !secret ? { icon: 'moon', label: D.dark.includes(h) ? 'Не затемнять этот сайт' : 'Затемнить этот сайт', run: () => { D.dark = D.dark.includes(h) ? D.dark.filter((x) => x !== h) : [...D.dark, h]; config(); send('restyle', { host: h }); save(); } } : null,
-    web ? { icon: 'pip', label: 'Видео в мини-окне', run: async () => { const r = parse(await ask('gesture', { id: c.id, js: PIP + `if(!v)return 0;if(document.pictureInPictureElement)await document.exitPictureInPicture();else await v.requestPictureInPicture();return 1})()` })); if (!r?.result?.value) toast('Нет видео, которое можно вынести'); } } : null,
-    web ? { icon: 'speed', label: 'Скорость видео', keep: true, run: () => menu([0.5, 0.75, 1, 1.25, 1.5, 2, 3].map((x) => ({ icon: 'speed', label: String(x).replace('.', ',') + '×', run: async () => { if (!+(await ask('script', { id: c.id, js: `(()=>{const v=document.querySelectorAll('video');v.forEach(e=>e.playbackRate=${x});return v.length})()` }))) toast('На странице нет видео'); } })), innerWidth - 300, 92) } : null,
-    web ? { icon: 'sound', label: 'Громкость видео до 300%', keep: true, run: louder } : null,
-    web ? { icon: 'reload', label: 'Повторять видео', run: loopVideo } : null,
-    web && !/^translate\.|\.translate\.goog$/.test(h) ? { icon: 'globe', label: 'Перевести страницу', run: () => newTab('https://translate.google.com/translate?sl=auto&tl=' + lang + '&u=' + encodeURIComponent(c.url), { after: c }) } : null,
-    web ? { icon: 'pen', label: 'Рисовать на странице', run: pen } : null,
-    web ? { icon: 'sound', label: 'Читать вслух / остановить', run: aloud } : null,
-    web ? { icon: 'camera', label: 'Снимок страницы', note: 'Рисовать, обрезать', keep: true, run: shotMenu } : null,
-    web && !secret ? { icon: 'eye', label: 'Следить за страницей', run: () => addWatch(c.url, nameOf(c)) } : null,
-    !secret ? { icon: 'folder', label: 'Поделиться вкладками', run: () => { if (side !== 'share') setSide('share'); } } : null,
-    web && !secret ? { icon: 'pin', label: 'Закрепить сайт в боковой панели', run: () => addPanel(c.url, c.title, c.icon) } : null, { sep: true },
-    web ? { icon: 'search', label: 'Найти на странице', note: 'Ctrl+F', run: () => send('find', { id: c.id }) } : null,
-    web ? { icon: 'zoom', label: tr('Масштаб: {}%', c.zoom || 100), keep: true, run: () => menu([['Крупнее', 0.1], ['Мельче', -0.1], ['Обычный', 0]].map(([l, by]) => ({ icon: 'zoom', label: l, run: () => send('zoom', { id: c.id, by }) })), innerWidth - 300, 92) } : null,
-    web ? { icon: 'print', label: 'Печать', note: 'Ctrl+P', run: () => send('print', { id: c.id }) } : null,
-    web ? { icon: 'ext', label: 'Открыть в обычном браузере', run: () => send('external', { url: c.url }) } : null,
-    web ? { icon: 'code', label: 'Инструменты разработчика', note: 'F12', run: () => send('devtools', { id: c.id }) } : null, { sep: true },
-    { icon: 'eye', label: 'Только страница', note: 'F8', run: toggleZen },
-    secret ? null : { icon: 'pen', label: 'Для урока: кто к доске, секундомер', run: () => { if (side !== 'school') setSide('school'); } },
-    secret ? null : { icon: 'tools', label: 'Инструменты: таймер, задачи, QR-код', run: () => { if (side !== 'tools') setSide('tools'); } },
-    secret ? null : { icon: 'game', label: 'Игры', run: () => { if (side !== 'game') setSide('game'); } },
-    secret ? null : { icon: 'book', label: 'Карточки', run: () => { if (side !== 'cards') setSide('cards'); } },
-    secret ? null : { icon: 'note', label: 'Конспект', run: () => { if (side !== 'digest') setSide('digest'); } },
-    secret ? null : { icon: 'bolt', label: gaming ? 'Выключить игровой режим' : 'Игровой режим на час', run: () => (gaming ? gameOver() : (gameMode(60), toast('Игровой режим включён'))) },
-    { icon: 'eye', label: 'Что умеет «Искра»', run: () => { if (side !== 'help') setSide('help'); } },
-    secret ? null : { icon: 'gear', label: 'Настройки', run: () => { if (side !== 'settings') setSide('settings'); } },
+    web ? { g: 'page', icon: 'book', label: c.reader ? 'Выйти из режима чтения' : 'Режим чтения', note: 'F9', run: toggleReader } : null,
+    { g: 'study', icon: 'pen', label: 'Доска для рисования', run: newBoard },
+    { g: 'view', icon: 'split', label: split?.includes(c) ? 'Убрать второй экран' : 'Разделить экран', note: 'Ctrl+Shift+E', run: () => toggleSplit() },
+    web && !secret ? { g: 'page', icon: 'moon', label: D.dark.includes(h) ? 'Не затемнять этот сайт' : 'Затемнить этот сайт', run: () => { D.dark = D.dark.includes(h) ? D.dark.filter((x) => x !== h) : [...D.dark, h]; config(); send('restyle', { host: h }); save(); } } : null,
+    web ? { g: 'media', icon: 'pip', label: 'Видео в мини-окне', run: async () => { const r = parse(await ask('gesture', { id: c.id, js: PIP + `if(!v)return 0;if(document.pictureInPictureElement)await document.exitPictureInPicture();else await v.requestPictureInPicture();return 1})()` })); if (!r?.result?.value) toast('Нет видео, которое можно вынести'); } } : null,
+    web ? { g: 'media', icon: 'speed', label: 'Скорость видео', keep: true, run: () => menu([0.5, 0.75, 1, 1.25, 1.5, 2, 3].map((x) => ({ icon: 'speed', label: String(x).replace('.', ',') + '×', run: async () => { if (!+(await ask('script', { id: c.id, js: `(()=>{const v=document.querySelectorAll('video');v.forEach(e=>e.playbackRate=${x});return v.length})()` }))) toast('На странице нет видео'); } })), innerWidth - 300, 92) } : null,
+    web ? { g: 'media', icon: 'sound', label: 'Громкость видео до 300%', keep: true, run: louder } : null,
+    web ? { g: 'media', icon: 'reload', label: 'Повторять видео', run: loopVideo } : null,
+    web && !/^translate\.|\.translate\.goog$/.test(h) ? { g: 'page', icon: 'globe', label: 'Перевести страницу', run: () => newTab('https://translate.google.com/translate?sl=auto&tl=' + lang + '&u=' + encodeURIComponent(c.url), { after: c }) } : null,
+    web ? { g: 'page', icon: 'pen', label: 'Рисовать на странице', run: pen } : null,
+    web ? { g: 'page', icon: 'sound', label: 'Читать вслух / остановить', run: aloud } : null,
+    web ? { icon: 'camera', label: 'Снимок страницы', note: '›', keep: true, run: shotMenu } : null,
+    web && !secret ? { g: 'page', icon: 'eye', label: 'Следить за страницей', run: () => addWatch(c.url, nameOf(c)) } : null,
+    !secret ? { g: 'more', icon: 'folder', label: 'Поделиться вкладками', run: () => { if (side !== 'share') setSide('share'); } } : null,
+    web && !secret ? { g: 'page', icon: 'pin', label: 'Закрепить сайт в боковой панели', run: () => addPanel(c.url, c.title, c.icon) } : null, { sep: true },
+    web ? { g: 'page', icon: 'search', label: 'Найти на странице', note: 'Ctrl+F', run: () => send('find', { id: c.id }) } : null,
+    web ? { g: 'view', icon: 'zoom', label: tr('Масштаб: {}%', c.zoom || 100), keep: true, run: () => menu([['Крупнее', 0.1], ['Мельче', -0.1], ['Обычный', 0]].map(([l, by]) => ({ icon: 'zoom', label: l, run: () => send('zoom', { id: c.id, by }) })), innerWidth - 300, 92) } : null,
+    web ? { g: 'page', icon: 'print', label: 'Печать', note: 'Ctrl+P', run: () => send('print', { id: c.id }) } : null,
+    web ? { g: 'page', icon: 'ext', label: 'Открыть в обычном браузере', run: () => send('external', { url: c.url }) } : null,
+    web ? { g: 'page', icon: 'code', label: 'Инструменты разработчика', note: 'F12', run: () => send('devtools', { id: c.id }) } : null, { sep: true },
+    { g: 'view', icon: 'eye', label: 'Только страница', note: 'F8', run: toggleZen },
+    secret ? null : { g: 'study', icon: 'pen', label: 'Для урока: кто к доске, секундомер', run: () => { if (side !== 'school') setSide('school'); } },
+    secret ? null : { g: 'more', icon: 'tools', label: 'Инструменты: таймер, задачи, QR-код', run: () => { if (side !== 'tools') setSide('tools'); } },
+    secret ? null : { g: 'more', icon: 'game', label: 'Игры', run: () => { if (side !== 'game') setSide('game'); } },
+    secret ? null : { g: 'study', icon: 'book', label: 'Карточки', run: () => { if (side !== 'cards') setSide('cards'); } },
+    secret ? null : { g: 'study', icon: 'note', label: 'Конспект', run: () => { if (side !== 'digest') setSide('digest'); } },
+    secret ? null : { g: 'more', icon: 'bolt', label: gaming ? 'Выключить игровой режим' : 'Игровой режим на час', run: () => (gaming ? gameOver() : (gameMode(60), toast('Игровой режим включён'))) },
+    { end: 1, icon: 'eye', label: 'Что умеет «Искра»', run: () => { if (side !== 'help') setSide('help'); } },
+    secret ? null : { end: 1, icon: 'gear', label: 'Настройки', run: () => { if (side !== 'settings') setSide('settings'); } },
   ].filter(Boolean).filter((x, i, l) => !(x.sep && (!l[i + 1] || l[i + 1].sep)));
 }
 const toggleZen = () => { zen = !zen; paint(); layout(); };
@@ -443,7 +443,7 @@ $('#back').onclick = () => (cur.reader ? toggleReader() : send('back', { id: cur
 $('#reload').onclick = () => (cur.error ? go(cur.url) : send(cur.loading ? 'stop' : 'reload', { id: cur.id }));
 $('#star').onclick = star; $('#readB').onclick = toggleReader; $('#splitB').onclick = () => toggleSplit(); $('#cmd').onclick = () => palette();
 $('#shield').onclick = () => { if (secret) return; if (!D.settings.ads) return side !== 'settings' && setSide('settings'); const h = host(cur.url); D.allow = D.allow.includes(h) ? D.allow.filter((x) => x !== h) : [...D.allow, h]; config(); cur.blocked = 0; send('reload', { id: cur.id }); draw(); };
-$('#menu').onclick = () => { const r = $('#menu').getBoundingClientRect(); menu(actions(), r.right - 290, r.bottom + 4); };
+$('#menu').onclick = () => mainMenu();
 $('#addWeb').onclick = () => addPanel(cur.url, cur.title, cur.icon);
 document.querySelectorAll('#rail [data-p]').forEach((b) => { b.onclick = () => setSide(b.dataset.p); });
 $('#sX').onclick = () => setSide(side); $('#sBack').onclick = () => send('back', { id: side }); $('#sRel').onclick = () => send('reload', { id: side });
@@ -496,6 +496,7 @@ const EV = {
     if (s) { Object.assign(D, s, { settings: { ...D.settings, ...s.settings } }); D.downloads.forEach((x) => { if (x.state === 'go' || x.state === 'pause') x.state = 'fail'; }); }
     else { const o = parse(d.old); if (o) { const web = (l) => (l || []).filter((x) => isWeb(x.url)); D.bookmarks = web(o.bookmarks); D.history = web(o.history).slice(0, 2500); D.notes = o.notes || ''; D.allow = o.adAllow || []; } } // переезд со старой «Искры»
     D.panels = D.panels.filter((p) => p.id !== 'pVk'); // стандартный ВКонтакте из прошлых версий
+    if (s && !s.settings?.look && D.settings.theme === 'coal' && !D.settings.accent) D.settings.theme = 'ember'; // новый вид приходит со своей темой, свою выбранную не трогаем
     D.settings.live ||= s?.settings?.sparks === false ? 'none' : 'sparks';
     setLang(D.settings.lang ||= s ? 'ru' : systemLang());
     if (!s && lang !== 'ru') { D.panels = D.panels.filter((p) => p.id !== 'pVk'); D.spaces[0].name = tr('Главное'); }
