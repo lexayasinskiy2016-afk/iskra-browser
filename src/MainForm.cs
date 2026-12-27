@@ -27,10 +27,10 @@ namespace Iskra
         readonly bool secret;
         readonly WebView2 ui = new WebView2(), popup = new WebView2();
         readonly Dictionary<string, Page> pages = new Dictionary<string, Page>();
-        readonly Timer timer = new Timer { Interval = 1000 };
+        readonly Timer timer = new Timer { Interval = 400 };
         string first, focus, wantFocus;
         int seq;
-        bool uiReady, started, popupShown, updates, looking;
+        bool uiReady, started, popupShown, updates, looking, tell;
         DateTime nextLook = DateTime.Now.AddSeconds(15);
         static string gestures;
         Dictionary<string, object> text = new Dictionary<string, object>();
@@ -59,6 +59,7 @@ namespace Iskra
             Load += async (s, e) => await Guard(Start);
             Resize += (s, e) => { Place(); Send("window", new { maximized = WindowState == FormWindowState.Maximized }); };
             Deactivate += (s, e) => Send("blur", null);
+            Activated += (s, e) => { if (!secret) Send("default", new { on = Links.Mine }); };
             timer.Tick += async (s, e) => await Guard(Tick);
         }
 
@@ -196,7 +197,15 @@ namespace Iskra
                 case "zoom": if (p != null) { double d = Convert.ToDouble(m["by"]); p.View.ZoomFactor = d == 0 ? 1 : Math.Max(.3, Math.Min(4, p.View.ZoomFactor + d)); Send("zoom", new { id, value = Math.Round(p.View.ZoomFactor * 100) }); } break;
                 case "devtools": c?.OpenDevToolsWindow(); break;
                 case "secret": new MainForm(true, S(m, "url") == "" ? null : S(m, "url")).Show(); break;
-                case "external": if (IsWeb(S(m, "url"))) Process.Start(new ProcessStartInfo(S(m, "url")) { UseShellExecute = true }); break;
+                case "external": // если «Искра» сама браузер по умолчанию, ссылка вернулась бы к ней же
+                    if (IsWeb(S(m, "url"))) Process.Start(new ProcessStartInfo((Links.Mine ? "microsoft-edge:" : "") + S(m, "url")) { UseShellExecute = true });
+                    break;
+                case "isdefault": Send("default", new { on = Links.Mine }); break;
+                case "makedefault": Links.Register(); Links.Settings(); break;
+                case "notify": Notify(S(m, "title"), S(m, "text"), S(m, "url")); break;
+                case "grab":
+                    try { await Grab(id, c, B(m, "full")); } catch (Exception e) { Program.Log(e); Send("grabbed", new { id, data = "" }); }
+                    break;
                 case "download": Download(S(m, "key"), S(m, "op"), S(m, "path")); break;
                 case "clear":
                     var any = pages.Values.FirstOrDefault(x => x.View.CoreWebView2 != null)?.View.CoreWebView2 ?? ui.CoreWebView2;
@@ -204,7 +213,14 @@ namespace Iskra
                     Send("cleared", null);
                     break;
                 case "savepng":
-                    string board = Picture("Доска"); File.WriteAllBytes(board, Convert.FromBase64String(S(m, "data")));
+                    var png = Convert.FromBase64String(S(m, "data"));
+                    if (B(m, "copy"))
+                    {
+                        try { using (var ms = new MemoryStream(png)) using (var img = Image.FromStream(ms)) Clipboard.SetImage(img); Send("toast", new { text = T("Скопировано") }); }
+                        catch (ExternalException) { Send("toast", new { text = T("Не получилось скопировать") }); }
+                        break;
+                    }
+                    string board = Picture(B(m, "shot") ? "Снимок" : "Доска"); File.WriteAllBytes(board, png);
                     Send("toast", new { text = T("Рисунок сохранён в «Изображения»"), path = board });
                     break;
                 case "savefile":
@@ -253,6 +269,8 @@ namespace Iskra
             await p.View.EnsureCoreWebView2Async(Program.Env, o);
             var c = p.View.CoreWebView2;
             string id = p.Id;
+            bool hidden = id.StartsWith("q"); // страница, за которой следят: без звука, окон, вопросов и загрузок
+            if (hidden) { c.IsMuted = true; c.Settings.AreDefaultScriptDialogsEnabled = false; c.PermissionRequested += (s, e) => { e.State = CoreWebView2PermissionState.Deny; e.SavesInProfile = false; }; }
             c.Settings.IsPasswordAutosaveEnabled = !secret; c.Settings.IsGeneralAutofillEnabled = !secret;
             c.Settings.IsWebMessageEnabled = false; // сайты не могут слать команды браузеру
             c.Settings.AreHostObjectsAllowed = false;
@@ -289,6 +307,7 @@ namespace Iskra
             c.NewWindowRequested += async (s, e) =>
             {
                 e.Handled = true;
+                if (hidden) return;
                 if (!IsWeb(e.Uri) && e.Uri != "about:blank" && e.Uri != "") return;
                 var d = e.GetDeferral();
                 try
@@ -312,7 +331,7 @@ namespace Iskra
                 p.Blocked++;
                 Send("blocked", new { id, n = p.Blocked });
             };
-            c.DownloadStarting += (s, e) => Started(e);
+            c.DownloadStarting += (s, e) => { if (hidden) { e.Handled = true; e.Cancel = true; } else Started(e); };
             c.ContextMenuRequested += (s, e) => Context(p, e);
             p.View.KeyDown += Keys_;
             p.View.GotFocus += (s, e) => { focus = id; Send("focused", new { id }); };
@@ -353,16 +372,17 @@ namespace Iskra
         // ───────── обновления
         async Task Look(bool asked)
         {
+            tell |= asked;
             if (looking) return;
             looking = true; nextLook = DateTime.Now.AddHours(4);
             try
             {
-                if (Updater.Source == "") { Send("update", new { state = "off", asked }); return; }
+                if (Updater.Source == "") { Send("update", new { state = "off", asked = tell }); return; }
                 var v = await Task.Run(() => Updater.Fetch());
-                Send("update", new { state = v == null ? "none" : "ready", version = v?.ToString(), asked });
+                Send("update", new { state = v == null ? "none" : "ready", version = v?.ToString(), asked = tell });
             }
-            catch (Exception e) { Program.Log(e); Send("update", new { state = "fail", asked }); }
-            finally { looking = false; }
+            catch (Exception e) { Program.Log(e); Send("update", new { state = "fail", asked = tell }); }
+            finally { looking = tell = false; }
         }
         async Task Shot(CoreWebView2 c)
         {
@@ -375,6 +395,42 @@ namespace Iskra
                 try { using (var img = Image.FromStream(ms)) Clipboard.SetImage(img); } catch (ExternalException) { }
             }
             Send("toast", new { text = T("Снимок сохранён в «Изображения» и скопирован"), path = file });
+        }
+
+        /// Снимок для рисования: видимая часть или вся страница.
+        async Task Grab(string id, CoreWebView2 c, bool all)
+        {
+            if (c == null) throw new InvalidOperationException("Страница ещё не открыта");
+            if (!all) { using (var ms = new MemoryStream()) { await c.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, ms); Send("grabbed", new { id, full = false, data = Convert.ToBase64String(ms.ToArray()) }); } return; }
+            // Прокрутка до конца: многие сайты подгружают картинки только тогда, когда до них дошли.
+            string js = "(async()=>{const y=scrollY,s=innerHeight,t=Date.now();for(let p=0;p<document.documentElement.scrollHeight&&p<15000&&Date.now()-t<5000;p+=s){scrollTo({top:p,behavior:'instant'});await new Promise(r=>setTimeout(r,120))}scrollTo({top:0,behavior:'instant'});await new Promise(r=>setTimeout(r,300));return [y,devicePixelRatio]})()";
+            var was = Part(Part(Json.Read(await c.CallDevToolsProtocolMethodAsync("Runtime.evaluate", Json.Write(new { expression = js, awaitPromise = true, returnByValue = true }))), "result"), "value") as List<object>;
+            double y = Convert.ToDouble(was?[0] ?? 0d), dpr = Math.Max(1, Convert.ToDouble(was?[1] ?? 1d));
+            var size = Part(Json.Read(await c.CallDevToolsProtocolMethodAsync("Page.getLayoutMetrics", "{}")), "cssContentSize");
+            double w = Math.Min(Convert.ToDouble(Part(size, "width")), 16000 / dpr), h = Convert.ToDouble(Part(size, "height")), max = Math.Floor(16000 / dpr);
+            try
+            {
+                var r = Json.Read(await c.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", Json.Write(new { format = "png", captureBeyondViewport = true, clip = new { x = 0, y = 0, width = w, height = Math.Min(h, max), scale = 1 } })));
+                Send("grabbed", new { id, full = true, cut = h > max, data = S(r, "data") });
+            }
+            finally { await c.ExecuteScriptAsync("scrollTo({top:" + Json.Write(y) + ",behavior:'instant'})"); }
+        }
+        static object Part(object o, string k) => o is Dictionary<string, object> d && d.TryGetValue(k, out var v) ? v : null;
+
+        // ───────── сообщение Windows о новом на странице
+        NotifyIcon bell; string bellUrl;
+        void Notify(string title, string body, string url)
+        {
+            if (bell == null)
+            {
+                bell = new NotifyIcon { Icon = Icon, Text = "Искра" };
+                bell.BalloonTipClicked += (s, e) => { bell.Visible = false; if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); if (IsWeb(bellUrl)) Send("open", new { url = bellUrl }); };
+                bell.BalloonTipClosed += (s, e) => bell.Visible = false;
+                bell.Click += (s, e) => { bell.Visible = false; if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Activate(); };
+            }
+            string Cut(string t, int n) => t.Length > n ? t.Substring(0, n - 1) + "…" : t;
+            bellUrl = url; bell.Visible = true;
+            bell.ShowBalloonTip(8000, Cut(title, 60), body == "" ? "Искра" : Cut(body, 200), ToolTipIcon.None);
         }
 
         // ───────── загрузки
@@ -402,19 +458,18 @@ namespace Iskra
             else if (op == "open") try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { }
         }
 
-        // ───────── раз в секунду: сон вкладок и адреса от второго запуска
+        // ───────── несколько раз в секунду: сон вкладок и адреса от второго запуска
         async Task Tick()
         {
             if (!secret)
             {
                 if (updates && DateTime.Now > nextLook) _ = Look(false);
-                string inbox = Path.Combine(Program.Dir, "open.txt");
-                if (uiReady && File.Exists(inbox))
+                var got = started ? Links.Take() : null;
+                if (got != null)
                 {
-                    string u = File.ReadAllText(inbox, Encoding.UTF8); File.Delete(inbox);
                     if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
                     Activate();
-                    if (IsWeb(u)) Send("open", new { url = u });
+                    foreach (string u in got) if (IsWeb(u)) Send("open", new { url = u });
                 }
             }
             foreach (var p in pages.Values.ToList()) if ((DateTime.Now - p.Seen).TotalMinutes >= 10) { p.Seen = DateTime.Now; await Sleep(p); }
@@ -536,7 +591,7 @@ namespace Iskra
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
-            timer.Stop();
+            timer.Stop(); bell?.Dispose();
             base.OnFormClosed(e);
             if (!secret) foreach (var f in Application.OpenForms.OfType<MainForm>().Where(x => x != this).ToList()) f.Close();
         }

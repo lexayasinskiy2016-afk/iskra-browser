@@ -1,6 +1,6 @@
 {
- "version": "2.4.0",
- "url": "https://raw.githubusercontent.com/lexayasinskiy2016-afk/iskra-browser/main/download/Iskra-2.4.0-windows.zip",
- "sha256": "3079ac72c3dcc5f9c352236351403835b96681fc28c9929e5e292288d3b6fed9",
- "notes": "Игровой режим, живой фон, своя тема, карточки и конспект"
+ "version": "2.5.0",
+ "url": "https://raw.githubusercontent.com/lexayasinskiy2016-afk/iskra-browser/main/download/Iskra-2.5.0-windows.zip",
+ "sha256": "712c686492f9491190179bb9edd8bc584d3edb6ac8a885b5ed98f66e9fe177a6",
+ "notes": "Браузер по умолчанию, снимки с рисованием, слежение за страницами, вкладки кодом"
 }

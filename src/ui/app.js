@@ -200,7 +200,7 @@ function paintPanes() {
     const key = !t ? '' : t.board && !t.url ? 'b' + t.id : t.error ? 'e' + t.id + t.error : t.reader ? 'r' + t.id + t.reader.at : !t.url ? 's' + t.id : 'web';
     if (p.dataset.k === key) return;
     p.dataset.k = key;
-    p.replaceChildren(...(key[0] === 'b' ? [boardView(t)] : key[0] === 'e' ? [errorView(t)] : key[0] === 'r' ? [readerView(t)] : key[0] === 's' ? [startView(t)] : []));
+    p.replaceChildren(...(key[0] === 'b' ? [(t.board.pic ? shotView : boardView)(t)] : key[0] === 'e' ? [errorView(t)] : key[0] === 'r' ? [readerView(t)] : key[0] === 's' ? [startView(t)] : []));
     p.onmousedown = () => { if (t && t !== cur) activate(t); };
   });
 }
@@ -308,8 +308,8 @@ const VIEWS = {
       ...(s.theme === 'own' ? ownView(set) : []), s.theme === 'own' ? null : row('Свой цвет', '', el('span', { className: 'cl' }, s.accent ? el('button', { className: 'btn', textContent: 'Сбросить', onclick: () => set('accent', '') }) : null, el('input', { type: 'color', value: s.accent || THEMES[s.theme]?.[7] || '#ff7a3d', onchange: (e) => set('accent', e.target.value) }))),
       el('div', { className: 'set' }, el('span', {}, 'Свой фон', el('small', { textContent: 'Картинка на стартовой странице' })), el('span', { className: 'cl' }, wall.get() ? el('button', { className: 'btn', textContent: 'Убрать', onclick: () => { wall.del(); set('theme', s.theme); } }) : null, el('button', { className: 'btn', textContent: 'Выбрать', onclick: () => { const i = el('input', { type: 'file', accept: 'image/*' }); i.onchange = async () => { if (i.files[0] && await pickWall(i.files[0])) set('theme', s.theme); }; i.click(); } }))),
       el('h3', { textContent: 'Работа' }), row('Поиск', '', el('select', { onchange: (e) => set('search', e.target.value) }, ...Object.entries(ENGINES).map(([k, v]) => el('option', { value: k, textContent: v[0], selected: s.search === k })))),
-      check('restore', 'Открывать прошлые вкладки'), check('autopip', 'Видео в мини-окне', 'Когда уходите с вкладки, где играет видео'), row('Живой фон', 'На стартовой странице', el('select', { id: 'live', onchange: (e) => set('live', e.target.value) }, ...Object.entries(LIVE).map(([k, v]) => el('option', { value: k, textContent: v, selected: s.live === k })))), check('tasks', 'Задачи на стартовой'), check('gestures', 'Жесты мышью', 'Правая кнопка и движение: ← назад, → вперёд, ↑ вверх, ↓ вниз'),
-      check('updates', 'Обновлять «Искру» автоматически', 'Новая версия устанавливается после перезапуска'), el('div', { className: 'btns' }, el('button', { className: 'btn', textContent: 'Проверить обновления', onclick: () => (fresh ? restart() : send('update')) })),
+      defaultRow(), check('restore', 'Открывать прошлые вкладки'), check('autopip', 'Видео в мини-окне', 'Когда уходите с вкладки, где играет видео'), row('Живой фон', 'На стартовой странице', el('select', { id: 'live', onchange: (e) => set('live', e.target.value) }, ...Object.entries(LIVE).map(([k, v]) => el('option', { value: k, textContent: v, selected: s.live === k })))), check('tasks', 'Задачи на стартовой'), check('gestures', 'Жесты мышью', 'Правая кнопка и движение: ← назад, → вперёд, ↑ вверх, ↓ вниз'),
+      check('updates', 'Обновлять «Искру» автоматически', 'Новая версия устанавливается после перезапуска'), el('div', { className: 'btns' }, el('button', { className: 'btn', textContent: 'Проверить обновления', onclick: () => { if (fresh) return restart(); toast('Проверяю обновления…'); send('update'); } })),
       el('h3', { textContent: 'Защита' }), check('ads', 'Блокировать рекламу и слежку', 'Для одного сайта: щит в адресной строке'), ...drop('Реклама разрешена', 'allow'), ...drop('Затемнённые сайты', 'dark'),
       el('h3', { textContent: 'Очистить' }), el('div', { className: 'btns' }, wipe('Историю', 'history'), wipe('Куки и входы', 'cookies'), wipe('Кэш', 'cache'), wipe('Сохранённые пароли', 'passwords')),
       el('p', { className: 'e', textContent: tr('Искра {}, движок Edge WebView2 {}. Движок обновляется вместе с Windows.', about.version || '', about.engine || '') })];
@@ -354,7 +354,9 @@ function actions() {
     web && !/^translate\.|\.translate\.goog$/.test(h) ? { icon: 'globe', label: 'Перевести страницу', run: () => newTab('https://translate.google.com/translate?sl=auto&tl=' + lang + '&u=' + encodeURIComponent(c.url), { after: c }) } : null,
     web ? { icon: 'pen', label: 'Рисовать на странице', run: pen } : null,
     web ? { icon: 'sound', label: 'Читать вслух / остановить', run: aloud } : null,
-    web ? { icon: 'camera', label: 'Снимок страницы', note: 'Ctrl+Shift+S', run: () => send('shot', { id: c.id }) } : null,
+    web ? { icon: 'camera', label: 'Снимок страницы', note: 'Рисовать, обрезать', keep: true, run: shotMenu } : null,
+    web && !secret ? { icon: 'eye', label: 'Следить за страницей', run: () => addWatch(c.url, nameOf(c)) } : null,
+    !secret ? { icon: 'folder', label: 'Поделиться вкладками', run: () => { if (side !== 'share') setSide('share'); } } : null,
     web && !secret ? { icon: 'pin', label: 'Закрепить сайт в боковой панели', run: () => addPanel(c.url, c.title, c.icon) } : null, { sep: true },
     web ? { icon: 'search', label: 'Найти на странице', note: 'Ctrl+F', run: () => send('find', { id: c.id }) } : null,
     web ? { icon: 'zoom', label: tr('Масштаб: {}%', c.zoom || 100), keep: true, run: () => menu([['Крупнее', 0.1], ['Мельче', -0.1], ['Обычный', 0]].map(([l, by]) => ({ icon: 'zoom', label: l, run: () => send('zoom', { id: c.id, by }) })), innerWidth - 300, 92) } : null,

@@ -7,7 +7,7 @@
 Ctrl+K        быстрые команды          Ctrl+T / Ctrl+W   открыть / закрыть вкладку
 Ctrl+Shift+T  вернуть вкладку          Ctrl+Shift+N      инкогнито
 Ctrl+B        боковая панель           Ctrl+Shift+E      разделить экран
-Ctrl+Shift+M  заметки                  Ctrl+Shift+S      снимок страницы
+Ctrl+Shift+M  заметки                  Ctrl+Shift+S      быстрый снимок
 F8            только страница          F9                режим чтения
 F11           во весь экран            Ctrl+F            найти на странице
 

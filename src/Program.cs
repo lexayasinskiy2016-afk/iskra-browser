@@ -28,21 +28,21 @@ namespace Iskra
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Log(e.ExceptionObject as Exception);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            string url = args.FirstOrDefault(a => a.StartsWith("http://") || a.StartsWith("https://"));
+            string url = args.FirstOrDefault(a => a.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || a.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
             // Второй запуск не открывает новую копию, а передаёт адрес уже открытой «Искре».
             using (var one = new Mutex(true, "Iskra2.One." + Environment.UserName, out bool first))
             {
-                string inbox = Path.Combine(Dir, "open.txt");
-                if (!first) { File.WriteAllText(inbox, url ?? "", Encoding.UTF8); return; }
+                if (!first) { Links.Pass(url ?? ""); return; }
                 try { CoreWebView2Environment.GetAvailableBrowserVersionString(); }
                 catch (WebView2RuntimeNotFoundException)
                 {
                     MessageBox.Show("Для «Искры» нужен компонент Microsoft Edge WebView2. Он бесплатный, скачайте его на сайте Microsoft.\nPlease install the free Microsoft Edge WebView2 Runtime:\n\nhttps://developer.microsoft.com/microsoft-edge/webview2/", "Искра");
                     return;
                 }
-                File.Delete(inbox);
+                Links.Forget();
                 if (!JustUpdated && !args.Contains("--noupdate") && url == null && Updater.Begin()) return; // обновление скачано в прошлый раз
                 Updater.Clean();
+                try { Links.Refresh(); } catch (Exception e) { Log(e); }
                 Application.Run(new MainForm(false, url));
                 if (Restart) Updater.Begin();
             }
