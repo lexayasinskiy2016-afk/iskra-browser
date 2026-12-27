@@ -125,7 +125,7 @@ const spark = VIEWS.game; let gameNow = 'spark';
 TITLES.game = 'Игры';
 VIEWS.game = () => [el('div', { className: 'btns' }, ...[['spark', 'Полёт искры'], ['snake', 'Змейка'], ['2048', '2048'], ['mines', 'Сапёр']].map(([k, n]) => el('button', { className: 'btn' + (k === gameNow ? ' main' : ''), textContent: n, onclick: () => { gameNow = k; fillSide(); } }))), ...({ spark, snake, 2048: g2048, mines })[gameNow]()];
 const toolsBase = VIEWS.tools;
-VIEWS.tools = () => { const l = toolsBase(); l.splice(2, 0, el('h3', { textContent: 'Фокус' }), ...focusView()); return l; };
+VIEWS.tools = () => { const l = toolsBase(); l.splice(2, 0, ...gameView(), el('h3', { textContent: 'Фокус' }), ...focusView()); return l; };
 
 // ───────── обновление
 let fresh = null;
@@ -135,7 +135,7 @@ EV.updated = (d) => toast(tr('«Искра» обновлена до верси�
 $('#upd').onclick = restart;
 
 // ───────── надписи, которые показывает сама программа (меню правой кнопки, снимки)
-const HOST_TEXT = ['Открыть в новой вкладке', 'Открыть рядом', 'Открыть в боковой панели', 'Искать «{}»', 'Добавить в заметки', 'Снимок сохранён в «Изображения» и скопирован', 'Рисунок сохранён в «Изображения»', 'Файла уже нет на месте'];
+const HOST_TEXT = ['Открыть в новой вкладке', 'Открыть рядом', 'Открыть в боковой панели', 'Искать «{}»', 'Добавить в заметки', 'Добавить в конспект', 'Конспект сохранён в «Документы»', 'Снимок сохранён в «Изображения» и скопирован', 'Рисунок сохранён в «Изображения»', 'Файла уже нет на месте'];
 const hostText = () => Object.fromEntries(HOST_TEXT.map((k) => [k, tr(k)]));
 
 // Последняя строка последнего файла: программа отвечает только когда загружено всё.

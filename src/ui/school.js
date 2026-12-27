@@ -82,7 +82,7 @@ VIEWS.help = () => {
   const go = (id, name, text) => el('button', { className: 'hp', onclick: () => setSide(id) }, el('span', { innerHTML: icon({ school: 'pen', tools: 'tools', notes: 'note', settings: 'gear' }[id]) }), el('span', {}, el('b', { textContent: name }), el('small', { textContent: text })));
   const k = (a, b) => el('div', { className: 'hk' }, el('kbd', { textContent: a }), el('span', { textContent: b }));
   return [
-    go('school', 'Для урока', 'Рисование на странице, чтение вслух, «Кто к доске», секундомер'), go('tools', 'Инструменты', 'Таймер, задачи, звук вкладок, QR-код'), go('notes', 'Заметки', 'Текст рядом со страницей, сохраняется сам'), go('settings', 'Настройки', 'Темы, свой фон, защита от рекламы'),
+    go('school', 'Для урока', 'Доска, карточки, конспект, рисование, чтение вслух, «Кто к доске»'), go('tools', 'Инструменты', 'Таймер, задачи, звук вкладок, QR-код'), go('notes', 'Заметки', 'Текст рядом со страницей, сохраняется сам'), go('settings', 'Настройки', 'Темы, свой фон, защита от рекламы'),
     el('h3', { textContent: 'Удобные клавиши' }), k('Ctrl+K', 'найти вкладку, сайт или команду'), k('Ctrl+Shift+E', 'два сайта рядом'), k('F9', 'статья без лишнего'), k('F11', 'во весь экран'), k('Ctrl+Shift+N', 'инкогнито'),
     el('h3', { textContent: 'В адресной строке' }), k('12*12', 'калькулятор'), k('10 км в мили', 'перевод единиц'), k('yt кот', 'поиск на YouTube'), k('w Марс', 'поиск в Википедии'),
     el('p', { className: 'e', textContent: 'Эта справка есть в меню ☰.' }),

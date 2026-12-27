@@ -207,6 +207,14 @@ namespace Iskra
                     string board = Picture("Доска"); File.WriteAllBytes(board, Convert.FromBase64String(S(m, "data")));
                     Send("toast", new { text = T("Рисунок сохранён в «Изображения»"), path = board });
                     break;
+                case "savefile":
+                    string docs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Искра");
+                    Directory.CreateDirectory(docs);
+                    string name = string.Concat(S(m, "name").Select(x => Path.GetInvalidFileNameChars().Contains(x) ? ' ' : x)).Trim(' ', '.');
+                    string doc = Path.Combine(docs, (name == "" ? "Конспект" : name) + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".html");
+                    File.WriteAllText(doc, S(m, "text"), new UTF8Encoding(true));
+                    Send("toast", new { text = T("Конспект сохранён в «Документы»"), path = doc });
+                    break;
                 case "update": await Look(true); break;
                 case "restart": Program.Restart = true; foreach (var f in Application.OpenForms.Cast<Form>().ToList()) f.Close(); break;
                 case "sleepall":
@@ -332,6 +340,7 @@ namespace Iskra
             {
                 Item(T("Искать «{}»").Replace("{}", (text.Length > 24 ? text.Substring(0, 24) + "…" : text).Replace("&", "&&")), () => Send("search", new { text, opener = p.Id }));
                 if (!secret) Item(T("Добавить в заметки"), () => Send("note", new { text, url = page }));
+                if (!secret) Item(T("Добавить в конспект"), () => Send("digest", new { text, url = page }));
             }
             if (at > 0) e.MenuItems.Insert(at, Program.Env.CreateContextMenuItem("", null, CoreWebView2ContextMenuItemKind.Separator));
         }

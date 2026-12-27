@@ -5,7 +5,7 @@ let d = { items: [] }, sel = -1;
 function mark(i) { sel = i; [...list.children].forEach((e, k) => e.classList.toggle('on', k === i)); list.children[i]?.scrollIntoView({ block: 'nearest' }); }
 chrome.webview.addEventListener('message', (e) => {
   d = e.data;
-  applyTheme(d.theme, d.accent);
+  applyTheme(d.theme, d.accent, d.own);
   inp.hidden = d.kind !== 'palette';
   if (d.kind === 'palette' && d.first) { inp.placeholder = d.hint || ''; inp.value = d.value || ''; setTimeout(() => { inp.focus(); inp.select(); }, 30); }
   list.replaceChildren(...d.items.map((it, i) => {

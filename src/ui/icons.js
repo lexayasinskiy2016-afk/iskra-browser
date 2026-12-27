@@ -30,7 +30,14 @@ const THEMES = {
   snow: ['Снег', 0, '#dfe2e7', '#fbfbfc', '#edeff2', '#1e2126', '#646b76', '#d8481c', '#ffffff'],
   ice: ['Лёд', 0, '#cfdee4', '#f6fafb', '#e2ecf0', '#132429', '#54696f', '#08708a', '#ffffff'],
 };
-function applyTheme(name, accent) {
+// Своя тема: фон, панели, буквы и главный цвет; остальное смешивается из них.
+function ownTheme(code) {
+  const m = /^[0-9a-f]{24}$/i.test(code || '') ? code.match(/.{6}/g) : ['141a2b', '1d2540', 'f0f2ff', 'ff8ad4'], n = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)), lum = (h) => { const [r, g, b] = n(h); return r * 0.299 + g * 0.587 + b * 0.114; };
+  const mix = (a, b, k) => '#' + n(a).map((x, i) => Math.round(x + (n(b)[i] - x) * k).toString(16).padStart(2, '0')).join('');
+  return ['Своя', lum(m[1]) < 128 ? 1 : 0, '#' + m[0], '#' + m[1], mix(m[1], m[2], 0.09), '#' + m[2], mix(m[2], m[1], 0.38), '#' + m[3], lum(m[3]) > 140 ? '#111111' : '#ffffff'];
+}
+function applyTheme(name, accent, own) {
+  THEMES.own = ownTheme(own);
   const t = THEMES[name] || THEMES.coal, r = document.documentElement;
   ['bg', 'bar', 'field', 'text', 'dim', 'accent', 'on'].forEach((k, i) => r.style.setProperty('--' + k, t[i + 2]));
   if (/^#[0-9a-f]{6}$/i.test(accent || '')) { const [x, y, z] = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16)); r.style.setProperty('--accent', accent); r.style.setProperty('--on', x * 0.299 + y * 0.587 + z * 0.114 > 140 ? '#111111' : '#ffffff'); }

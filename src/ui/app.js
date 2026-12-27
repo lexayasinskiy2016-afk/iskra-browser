@@ -9,7 +9,7 @@ const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 
 const ENGINES = { google: ['Google', 'https://www.google.com/search?q='], yandex: ['Яндекс', 'https://yandex.ru/search/?text='], duck: ['DuckDuckGo', 'https://duckduckgo.com/?q='], bing: ['Bing', 'https://www.bing.com/search?q='] };
 const D = {
-  settings: { theme: 'coal', accent: '', search: 'google', ads: true, restore: true, autopip: true, sparks: true, tasks: true, gestures: true, updates: true, lang: '' },
+  settings: { theme: 'coal', accent: '', search: 'google', ads: true, restore: true, autopip: true, live: '', own: '141a2b1d2540f0f2ffff8ad4', tasks: true, gestures: true, updates: true, lang: '' },
   bookmarks: [], history: [], downloads: [], allow: [], dark: [], notes: '', blocked: 0, session: [], active: 0, sideW: 400, tasks: [], names: '', best: 0, records: {}, focus: { until: 0, sites: 'youtube.com, tiktok.com, instagram.com, twitch.tv, roblox.com, netflix.com' },
   spaces: [{ id: 's1', name: 'Главное' }], space: 's1',
   panels: [{ id: 'pTg', url: 'https://web.telegram.org/a/', title: 'Telegram' }, { id: 'pWa', url: 'https://web.whatsapp.com/', title: 'WhatsApp' }, { id: 'pMu', url: 'https://music.youtube.com/', title: 'YouTube Music' }],
@@ -45,7 +45,7 @@ function save() {
   }, 700);
 }
 function config() {
-  const t = applyTheme(D.settings.theme, D.settings.accent);
+  const t = applyTheme(D.settings.theme, D.settings.accent, D.settings.own);
   send('config', { ads: D.settings.ads, allow: D.allow, dark: D.dark, bg: t[2], night: !!t[1], gestures: D.settings.gestures, updates: D.settings.updates, focus: focusHosts(), text: hostText() });
 }
 
@@ -217,7 +217,7 @@ function startView(t) {
   const w = !secret && wall.get(); if (w) { v.classList.add('wall'); v.style.backgroundImage = `linear-gradient(#0006,#000a),url(${w})`; }
   const tick = () => { if (!v.isConnected && v.dataset.up) return; v.dataset.up = 1; const d = new Date(); clock.textContent = d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' }); const s = d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' }); day.textContent = s[0].toUpperCase() + s.slice(1); setTimeout(tick, 4000); };
   tick();
-  if (D.settings.sparks && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(() => sparks(cv));
+  if (D.settings.live !== 'none' && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(() => live(cv, D.settings.live));
   return v;
 }
 function sparks(cv) {
@@ -227,7 +227,7 @@ function sparks(cv) {
   const frame = (t) => {
     if (!cv.isConnected) return;
     requestAnimationFrame(frame);
-    if (t - last < 32 || document.hidden) return;
+    if (t - last < 32 || document.hidden || gaming) return;
     last = t;
     const w = cv.clientWidth, h = cv.clientHeight;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
@@ -281,7 +281,7 @@ function fillSide() {
     if (side === 'notes') { b.replaceChildren(el('textarea', { id: 'notes', value: D.notes, placeholder: 'Пишите сюда. Сохраняется само. Выделенный на сайте текст можно добавить правой кнопкой мыши.', oninput: (e) => { D.notes = e.target.value; save(); } })); $('#notes').focus(); return; }
     b.replaceChildren(...(side === 'bookmarks' || side === 'history' ? [el('input', { className: 'f', placeholder: 'Найти', oninput: (e) => { query = e.target.value.trim().toLowerCase(); fillSide(); } })] : []), list);
   }
-  list.replaceChildren(...make());
+  list.replaceChildren(...make().filter(Boolean));
 }
 const match = (x) => (x.title + ' ' + x.url).toLowerCase().includes(query);
 const size = (v) => { const u = ['Б', 'КБ', 'МБ', 'ГБ'], i = v ? Math.min(3, Math.floor(Math.log2(v) / 10)) : 0; return (v / 1024 ** i).toLocaleString(lang, { maximumFractionDigits: i > 1 ? 1 : 0 }) + ' ' + tr(u[i]); };
@@ -305,10 +305,10 @@ const VIEWS = {
     const wipe = (t, what) => { const b = el('button', { className: 'btn', textContent: t }); b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Точно? Ещё раз'; setTimeout(() => { delete b.dataset.sure; b.textContent = t; }, 3000); return; } if (what === 'history') { D.history = []; closed = []; draw(); toast('История очищена'); } else send('clear', { what }); fillSide(); }; return b; };
     const drop = (title, key) => (D[key].length ? [el('h3', { textContent: title }), ...D[key].map((h) => el('div', { className: 'row' }, el('span', {}, el('span', { textContent: h })), kill('Убрать', () => { D[key] = D[key].filter((x) => x !== h); config(); send('restyle', { host: h }); })))] : []);
     return [row('Язык', '', el('select', { id: 'lang', onchange: (e) => { setLang(e.target.value); set('lang', e.target.value); els.forEach((e) => { e.dataset.k = ''; }); } }, ...Object.entries(LANGS).map(([k, v]) => el('option', { value: k, textContent: v, selected: lang === k })))), el('h3', { textContent: 'Тема' }), el('div', { className: 'themes' }, ...Object.entries(THEMES).map(([k, t]) => { const b = el('button', { className: s.theme === k ? 'on' : '', onclick: () => set('theme', k) }, el('span', { textContent: t[0] }), el('i')); b.style.background = t[3]; b.style.color = t[5]; b.lastChild.style.background = t[7]; return b; })),
-      row('Свой цвет', '', el('span', { className: 'cl' }, s.accent ? el('button', { className: 'btn', textContent: 'Сбросить', onclick: () => set('accent', '') }) : null, el('input', { type: 'color', value: s.accent || THEMES[s.theme]?.[7] || '#ff7a3d', onchange: (e) => set('accent', e.target.value) }))),
+      ...(s.theme === 'own' ? ownView(set) : []), s.theme === 'own' ? null : row('Свой цвет', '', el('span', { className: 'cl' }, s.accent ? el('button', { className: 'btn', textContent: 'Сбросить', onclick: () => set('accent', '') }) : null, el('input', { type: 'color', value: s.accent || THEMES[s.theme]?.[7] || '#ff7a3d', onchange: (e) => set('accent', e.target.value) }))),
       el('div', { className: 'set' }, el('span', {}, 'Свой фон', el('small', { textContent: 'Картинка на стартовой странице' })), el('span', { className: 'cl' }, wall.get() ? el('button', { className: 'btn', textContent: 'Убрать', onclick: () => { wall.del(); set('theme', s.theme); } }) : null, el('button', { className: 'btn', textContent: 'Выбрать', onclick: () => { const i = el('input', { type: 'file', accept: 'image/*' }); i.onchange = async () => { if (i.files[0] && await pickWall(i.files[0])) set('theme', s.theme); }; i.click(); } }))),
       el('h3', { textContent: 'Работа' }), row('Поиск', '', el('select', { onchange: (e) => set('search', e.target.value) }, ...Object.entries(ENGINES).map(([k, v]) => el('option', { value: k, textContent: v[0], selected: s.search === k })))),
-      check('restore', 'Открывать прошлые вкладки'), check('autopip', 'Видео в мини-окне', 'Когда уходите с вкладки, где играет видео'), check('sparks', 'Искры на стартовой'), check('tasks', 'Задачи на стартовой'), check('gestures', 'Жесты мышью', 'Правая кнопка и движение: ← назад, → вперёд, ↑ вверх, ↓ вниз'),
+      check('restore', 'Открывать прошлые вкладки'), check('autopip', 'Видео в мини-окне', 'Когда уходите с вкладки, где играет видео'), row('Живой фон', 'На стартовой странице', el('select', { id: 'live', onchange: (e) => set('live', e.target.value) }, ...Object.entries(LIVE).map(([k, v]) => el('option', { value: k, textContent: v, selected: s.live === k })))), check('tasks', 'Задачи на стартовой'), check('gestures', 'Жесты мышью', 'Правая кнопка и движение: ← назад, → вперёд, ↑ вверх, ↓ вниз'),
       check('updates', 'Обновлять «Искру» автоматически', 'Новая версия устанавливается после перезапуска'), el('div', { className: 'btns' }, el('button', { className: 'btn', textContent: 'Проверить обновления', onclick: () => (fresh ? restart() : send('update')) })),
       el('h3', { textContent: 'Защита' }), check('ads', 'Блокировать рекламу и слежку', 'Для одного сайта: щит в адресной строке'), ...drop('Реклама разрешена', 'allow'), ...drop('Затемнённые сайты', 'dark'),
       el('h3', { textContent: 'Очистить' }), el('div', { className: 'btns' }, wipe('Историю', 'history'), wipe('Куки и входы', 'cookies'), wipe('Кэш', 'cache'), wipe('Сохранённые пароли', 'passwords')),
@@ -331,7 +331,7 @@ function showPopup(kind, items, x, y, w, extra = {}) {
   if (kind === 'menu') { x = Math.max(4, Math.min(x, innerWidth - w - 6)); y = Math.max(4, Math.min(y, innerHeight - h - 6)); }
   const first = pop?.kind !== kind;
   pop = { kind, items };
-  send('popup', { rect: px({ left: x, top: y, width: w, height: h }), focus: first && kind !== 'suggest', data: { kind, theme: D.settings.theme, accent: D.settings.accent, first, items: items.map(({ run, ...i }) => ({ ...i, label: i.label && tr(i.label), note: i.note && tr(i.note) })), ...extra, hint: extra.hint && tr(extra.hint) } });
+  send('popup', { rect: px({ left: x, top: y, width: w, height: h }), focus: first && kind !== 'suggest', data: { kind, theme: D.settings.theme, accent: D.settings.accent, own: D.settings.own, first, items: items.map(({ run, ...i }) => ({ ...i, label: i.label && tr(i.label), note: i.note && tr(i.note) })), ...extra, hint: extra.hint && tr(extra.hint) } });
 }
 function closePopup() { if (pop) { pop = null; send('popup', { rect: null }); } }
 const menu = (items, x, y) => showPopup('menu', items, x, y, 290);
@@ -365,6 +365,9 @@ function actions() {
     secret ? null : { icon: 'pen', label: 'Для урока: кто к доске, секундомер', run: () => { if (side !== 'school') setSide('school'); } },
     secret ? null : { icon: 'tools', label: 'Инструменты: таймер, задачи, QR-код', run: () => { if (side !== 'tools') setSide('tools'); } },
     secret ? null : { icon: 'game', label: 'Игры', run: () => { if (side !== 'game') setSide('game'); } },
+    secret ? null : { icon: 'book', label: 'Карточки', run: () => { if (side !== 'cards') setSide('cards'); } },
+    secret ? null : { icon: 'note', label: 'Конспект', run: () => { if (side !== 'digest') setSide('digest'); } },
+    secret ? null : { icon: 'bolt', label: gaming ? 'Выключить игровой режим' : 'Игровой режим на час', run: () => (gaming ? gameOver() : (gameMode(60), toast('Игровой режим включён'))) },
     { icon: 'eye', label: 'Что умеет «Искра»', run: () => { if (side !== 'help') setSide('help'); } },
     secret ? null : { icon: 'gear', label: 'Настройки', run: () => { if (side !== 'settings') setSide('settings'); } },
   ].filter(Boolean).filter((x, i, l) => !(x.sep && (!l[i + 1] || l[i + 1].sep)));
@@ -486,6 +489,7 @@ const EV = {
     if (s) { Object.assign(D, s, { settings: { ...D.settings, ...s.settings } }); D.downloads.forEach((x) => { if (x.state === 'go' || x.state === 'pause') x.state = 'fail'; }); }
     else { const o = parse(d.old); if (o) { const web = (l) => (l || []).filter((x) => isWeb(x.url)); D.bookmarks = web(o.bookmarks); D.history = web(o.history).slice(0, 2500); D.notes = o.notes || ''; D.allow = o.adAllow || []; } } // переезд со старой «Искры»
     D.panels = D.panels.filter((p) => p.id !== 'pVk'); // стандартный ВКонтакте из прошлых версий
+    D.settings.live ||= s?.settings?.sparks === false ? 'none' : 'sparks';
     setLang(D.settings.lang ||= s ? 'ru' : systemLang());
     if (!s && lang !== 'ru') { D.panels = D.panels.filter((p) => p.id !== 'pVk'); D.spaces[0].name = tr('Главное'); }
     if (secret) { D.spaces = [{ id: 's1', name: tr('Инкогнито') }]; D.space = 's1'; }

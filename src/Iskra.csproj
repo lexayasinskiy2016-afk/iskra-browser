@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net48</TargetFramework>
-    <LangVersion>10</LangVersion><AssemblyName>Iskra</AssemblyName><RootNamespace>Iskra</RootNamespace><Version>2.3.1</Version><Product>Искра</Product><AssemblyTitle>Искра</AssemblyTitle>
+    <LangVersion>10</LangVersion><AssemblyName>Iskra</AssemblyName><RootNamespace>Iskra</RootNamespace><Version>2.4.0</Version><Product>Искра</Product><AssemblyTitle>Искра</AssemblyTitle>
     <ApplicationIcon>icon.ico</ApplicationIcon><ApplicationManifest>app.manifest</ApplicationManifest><PlatformTarget>x64</PlatformTarget><DebugType>none</DebugType><Optimize>true</Optimize>
     <GenerateResourceUsePreserializedResources>false</GenerateResourceUsePreserializedResources>
   </PropertyGroup>
