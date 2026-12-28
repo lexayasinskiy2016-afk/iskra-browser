@@ -9,7 +9,7 @@ const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 
 const ENGINES = { google: ['Google', 'https://www.google.com/search?q='], yandex: ['Яндекс', 'https://yandex.ru/search/?text='], duck: ['DuckDuckGo', 'https://duckduckgo.com/?q='], bing: ['Bing', 'https://www.bing.com/search?q='] };
 const D = {
-  settings: { theme: 'ember', look: 'neo', accent: '', search: 'google', ads: true, restore: true, autopip: true, live: '', own: '141a2b1d2540f0f2ffff8ad4', tasks: true, gestures: true, updates: true, hints: true, trTo: '', anim: true, hello: true, lang: '' },
+  settings: { theme: 'ember', look: 'neo', accent: '', search: 'google', ads: true, restore: true, autopip: true, live: '', own: '141a2b1d2540f0f2ffff8ad4', tasks: true, gestures: true, updates: true, hints: true, trTo: '', anim: true, eco: false, hello: true, lang: '' },
   bookmarks: [], history: [], downloads: [], allow: [], dark: [], notes: '', blocked: 0, session: [], active: 0, sideW: 400, tasks: [], names: '', best: 0, records: {}, focus: { until: 0, sites: 'youtube.com, tiktok.com, instagram.com, twitch.tv, roblox.com, netflix.com' },
   spaces: [{ id: 's1', name: 'Главное' }], space: 's1',
   panels: [{ id: 'pTg', url: 'https://web.telegram.org/a/', title: 'Telegram' }, { id: 'pWa', url: 'https://web.whatsapp.com/', title: 'WhatsApp' }, { id: 'pMu', url: 'https://music.youtube.com/', title: 'YouTube Music' }],
@@ -46,10 +46,12 @@ function save() {
     send('save', { json: JSON.stringify(D) });
   }, 700);
 }
+// Экономный режим не меняет ваши настройки, а только перекрывает их, пока включён.
+const eco = () => !!D.settings.eco, moves = () => D.settings.anim && !eco();
 function config() {
   const t = applyTheme(D.settings.theme, D.settings.accent, D.settings.own);
-  document.body.classList.toggle('anim', !!D.settings.anim); document.body.classList.toggle('neo', D.settings.look !== 'old'); wallBody();
-  send('config', { ads: D.settings.ads, allow: D.allow, dark: D.dark, bg: t[2], night: !!t[1], gestures: D.settings.gestures, updates: D.settings.updates, motion: D.settings.anim, focus: focusHosts(), text: hostText() });
+  document.body.classList.toggle('anim', moves()); document.body.classList.toggle('eco', eco()); document.body.classList.toggle('neo', D.settings.look !== 'old'); wallBody();
+  send('config', { ads: D.settings.ads, allow: D.allow, dark: D.dark, bg: t[2], night: !!t[1], gestures: D.settings.gestures, updates: D.settings.updates, motion: moves(), eco: eco(), focus: focusHosts(), text: hostText() });
 }
 
 // ───────── вкладки
@@ -159,7 +161,7 @@ function tabEl(t) {
 }
 function paint() {
   if (!cur) return;
-  const mine = inSpace(), box = $('#tabs'), ids = mine.map((t) => t.id).join(), slide = D.settings.anim && box.dataset.ids !== undefined && box.dataset.ids !== ids && new Map(mine.filter((t) => els.has(t)).map((t) => [t, els.get(t).getBoundingClientRect().left])); box.dataset.ids = ids;
+  const mine = inSpace(), box = $('#tabs'), ids = mine.map((t) => t.id).join(), slide = moves() && box.dataset.ids !== undefined && box.dataset.ids !== ids && new Map(mine.filter((t) => els.has(t)).map((t) => [t, els.get(t).getBoundingClientRect().left])); box.dataset.ids = ids;
   for (const [t, e] of els) if (!mine.includes(t)) { e.remove(); els.delete(t); }
   mine.forEach((t, i) => {
     let e = els.get(t);
@@ -223,7 +225,7 @@ function startView(t) {
   dial.after(widgets(v));
   const w = !secret && wall.get(); if (w) { v.classList.add('wall'); v.style.backgroundImage = `linear-gradient(#0006,#000a),url(${w})`; }
   v.children[1].prepend(...clockBox(v, v.children[1]));
-  if (D.settings.live !== 'none' && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(() => live(cv, D.settings.live));
+  if (D.settings.live !== 'none' && !eco() && !secret && !matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(() => live(cv, D.settings.live));
   return v;
 }
 function sparks(cv) {
@@ -311,7 +313,7 @@ const VIEWS = {
     const check = (k, t, note) => row(t, note, el('input', { type: 'checkbox', checked: s[k], onchange: (e) => set(k, e.target.checked) }));
     const wipe = (t, what) => { const b = el('button', { className: 'btn', textContent: t }); b.onclick = () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Точно? Ещё раз'; setTimeout(() => { delete b.dataset.sure; b.textContent = t; }, 3000); return; } if (what === 'history') { D.history = []; closed = []; draw(); toast('История очищена'); } else send('clear', { what }); fillSide(); }; return b; };
     const drop = (title, key) => (D[key].length ? [el('h3', { textContent: title }), ...D[key].map((h) => el('div', { className: 'row' }, el('span', {}, el('span', { textContent: h })), kill('Убрать', () => { D[key] = D[key].filter((x) => x !== h); config(); send('restyle', { host: h }); })))] : []);
-    return [row('Язык', '', el('select', { id: 'lang', onchange: (e) => { setLang(e.target.value); set('lang', e.target.value); els.forEach((e) => { e.dataset.k = ''; }); } }, ...Object.entries(LANGS).map(([k, v]) => el('option', { value: k, textContent: v, selected: lang === k })))), row('Внешний вид', '', el('select', { id: 'look', onchange: (e) => { set('look', e.target.value); layout(); } }, ...[['neo', 'Новый'], ['old', 'Классический']].map(([k, n]) => el('option', { value: k, textContent: n, selected: s.look === k })))), el('h3', { textContent: 'Тема' }), el('div', { className: 'themes' }, ...Object.entries(THEMES).map(([k, t]) => { const b = el('button', { className: s.theme === k ? 'on' : '', onclick: () => set('theme', k) }, el('span', { textContent: t[0] }), el('i')); b.style.background = t[3]; b.style.color = t[5]; b.lastChild.style.background = t[7]; return b; })),
+    return [row('Язык', '', el('select', { id: 'lang', onchange: (e) => { setLang(e.target.value); set('lang', e.target.value); els.forEach((e) => { e.dataset.k = ''; }); } }, ...Object.entries(LANGS).map(([k, v]) => el('option', { value: k, textContent: v, selected: lang === k })))), row('Внешний вид', '', el('select', { id: 'look', onchange: (e) => { set('look', e.target.value); layout(); } }, ...[['neo', 'Новый'], ['old', 'Классический']].map(([k, n]) => el('option', { value: k, textContent: n, selected: s.look === k })))), row('Экономный режим', 'Меньше памяти и нагрузки на компьютер', el('input', { type: 'checkbox', id: 'eco', checked: s.eco, onchange: (e) => setEco(e.target.checked) })), s.eco ? el('p', { className: 'e', textContent: ECO }) : null, el('h3', { textContent: 'Тема' }), el('div', { className: 'themes' }, ...Object.entries(THEMES).map(([k, t]) => { const b = el('button', { className: s.theme === k ? 'on' : '', onclick: () => set('theme', k) }, el('span', { textContent: t[0] }), el('i')); b.style.background = t[3]; b.style.color = t[5]; b.lastChild.style.background = t[7]; return b; })),
       ...(s.theme === 'own' ? ownView(set) : []), s.theme === 'own' ? null : row('Свой цвет', '', el('span', { className: 'cl' }, s.accent ? el('button', { className: 'btn', textContent: 'Сбросить', onclick: () => set('accent', '') }) : null, el('input', { type: 'color', value: s.accent || THEMES[s.theme]?.[7] || '#ff7a3d', onchange: (e) => set('accent', e.target.value) }))),
       el('div', { className: 'set' }, el('span', {}, 'Свой фон', el('small', { textContent: 'Картинка на стартовой странице' })), el('span', { className: 'cl' }, wall.get() ? el('button', { className: 'btn', textContent: 'Убрать', onclick: () => { wall.del(); set('theme', s.theme); } }) : null, el('button', { className: 'btn', textContent: 'Выбрать', onclick: () => { const i = el('input', { type: 'file', accept: 'image/*' }); i.onchange = async () => { if (i.files[0] && await pickWall(i.files[0])) set('theme', s.theme); }; i.click(); } }))),
       el('h3', { textContent: 'Работа' }), row('Поиск', '', el('select', { onchange: (e) => set('search', e.target.value) }, ...Object.entries(ENGINES).map(([k, v]) => el('option', { value: k, textContent: v[0], selected: s.search === k })))), row('Переводить сайты на', '', el('select', { id: 'trto', className: 'mine', onchange: (e) => set('trTo', e.target.value) }, ...Object.entries(TO).map(([k, v]) => el('option', { value: k, textContent: v, selected: trTo() === k })))), check('hints', 'Подсказки при поиске', 'То, что вы печатаете, видит выбранный поисковик. В инкогнито выключено'),
@@ -338,7 +340,7 @@ function showPopup(kind, items, x, y, w, extra = {}) {
   if (kind === 'menu') { x = Math.max(4, Math.min(x, innerWidth - w - 6)); y = Math.max(4, Math.min(y, innerHeight - h - 6)); }
   const first = pop?.kind !== kind;
   pop = { kind, items, x, y, w };
-  send('popup', { rect: px({ left: x, top: y, width: w, height: h }), focus: first && kind !== 'suggest', data: { kind, theme: D.settings.theme, accent: D.settings.accent, own: D.settings.own, anim: D.settings.anim, first, items: items.map(({ run, ...i }) => ({ ...i, label: i.label && (i.raw ? i.label : tr(i.label)), note: i.note && tr(i.note) })), ...extra, hint: extra.hint && tr(extra.hint) } });
+  send('popup', { rect: px({ left: x, top: y, width: w, height: h }), focus: first && kind !== 'suggest', data: { kind, theme: D.settings.theme, accent: D.settings.accent, own: D.settings.own, anim: moves(), first, items: items.map(({ run, ...i }) => ({ ...i, label: i.label && (i.raw ? i.label : tr(i.label)), note: i.note && tr(i.note) })), ...extra, hint: extra.hint && tr(extra.hint) } });
 }
 function closePopup() { if (pop) { pop = null; send('popup', { rect: null }); } }
 const menu = (items, x, y) => showPopup('menu', items, x, y, 290);
@@ -371,6 +373,7 @@ function actions() {
     web ? { g: 'page', icon: 'print', label: 'Печать', note: 'Ctrl+P', run: () => send('print', { id: c.id }) } : null,
     web ? { g: 'page', icon: 'ext', label: 'Открыть в обычном браузере', run: () => send('external', { url: c.url }) } : null,
     web ? { g: 'page', icon: 'code', label: 'Инструменты разработчика', note: 'F12', run: () => send('devtools', { id: c.id }) } : null, { sep: true },
+    { g: 'view', icon: 'speed', label: 'Экономный режим', note: eco() ? '✓' : '', run: () => setEco(!eco()) },
     { g: 'view', icon: 'eye', label: 'Только страница', note: 'F8', run: toggleZen },
     secret ? null : { g: 'study', icon: 'pen', label: 'Для урока: кто к доске, секундомер', run: () => { if (side !== 'school') setSide('school'); } },
     secret ? null : { g: 'more', icon: 'tools', label: 'Инструменты: таймер, задачи, QR-код', run: () => { if (side !== 'tools') setSide('tools'); } },
@@ -493,6 +496,12 @@ const EV = {
   audio: (d) => { const t = target(d.id); if (t) { t.audio = d.on; t.muted = d.muted; draw(); mixer(); } },
   blocked: (d) => { D.blocked++; const t = byId(d.id); if (t) { t.blocked = d.n; draw(); } },
   sleep: (d) => { const t = byId(d.id); if (t && !!t.asleep !== d.on) { t.asleep = d.on; draw(); } },
+  unload: (d) => { // экономный режим: давно забытая страница закрывается, вкладка остаётся
+    if (!eco() || D.downloads.some((x) => x.state === 'go')) return;
+    if (livePanels.has(d.id)) { const p = D.panels.find((x) => x.id === d.id); if (side !== d.id) { livePanels.delete(d.id); if (p) p.audio = false; send('close', { id: d.id }); } return; }
+    const t = byId(d.id); if (!t || !t.live || t === cur || t.pin || t.audio || split?.includes(t) || !isWeb(t.url)) return;
+    t.live = t.asleep = t.loading = false; send('close', { id: t.id }); draw();
+  },
   zoom: (d) => { const t = byId(d.id); if (t) t.zoom = d.value; },
   focused: (d) => { if (pop && pop.kind !== 'palette') closePopup(); const t = byId(d.id); if (t && t !== cur && split?.includes(t)) activate(t); },
   blur: () => closePopup(),

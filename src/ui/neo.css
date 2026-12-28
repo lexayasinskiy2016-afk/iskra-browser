@@ -33,3 +33,6 @@ button.clock{font:600 calc(clamp(52px,8.500vw,92px)*var(--cs,1))/1 "Segoe UI Var
 .k-dots svg{height:1em;width:auto;stroke-width:0;fill:currentColor;display:block;overflow:visible}.k-dots .of{opacity:.13}
 .cset{margin-top:0;left:50%!important;margin-left:max(-215px,-50%)!important;top:var(--ct,200px);border-radius:24px}.cst button{border-radius:16px;overflow:hidden;color:var(--text)}.cst .pv{display:grid;place-items:center;height:44px;font:600 17px/1 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif}.cst .pv .k-ring{font-size:15px}.cst .pv .k-ring b{font-size:.68em}.cst .pv .k-stack{font-size:20px}.cst .pv .ck{color:var(--text)}.cst .pv .k-stack b+b{color:var(--accent)}
 @media(max-height:700px){.start .find{margin-top:26px}.wid{margin-top:12px}}
+
+/* Экономный режим: без размытия панели плотные, чтобы буквы читались */
+.eco *{backdrop-filter:none!important}.neo.eco{--glass:color-mix(in srgb,var(--bar) 94%,var(--text));background-attachment:scroll}.neo.eco.wallon{--glass:#181513f0}

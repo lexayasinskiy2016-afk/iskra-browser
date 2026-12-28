@@ -22,7 +22,7 @@ namespace Iskra
         static readonly Dictionary<string, CoreWebView2DownloadOperation> downloads = new Dictionary<string, CoreWebView2DownloadOperation>();
         static MainForm main;
 
-        class Page { public string Id, Host = "", Motion; public WebView2 View; public Task Ready; public Rectangle Rect; public bool Shown; public int Blocked; public DateTime Seen = DateTime.Now; }
+        class Page { public string Id, Host = "", Motion, Kind; public WebView2 View; public Task Ready; public Rectangle Rect; public bool Shown; public int Blocked; public DateTime Seen = DateTime.Now, Left = DateTime.Now; public bool Draft = true; }
 
         readonly bool secret;
         readonly WebView2 ui = new WebView2(), popup = new WebView2();
@@ -32,7 +32,9 @@ namespace Iskra
         int seq;
         bool uiReady, started, popupShown, updates, looking, tell;
         DateTime nextLook = DateTime.Now.AddSeconds(15);
-        static string gestures, motion;
+        static string gestures, draft;
+        static readonly Dictionary<string, string> scripts = new Dictionary<string, string>();
+        static string Data(string name) => File.ReadAllText(Path.Combine(Program.App, "data", name + ".js"), Encoding.UTF8);
         Dictionary<string, object> text = new Dictionary<string, object>();
         string T(string s) => text.TryGetValue(s, out var v) && v is string t && t != "" ? t : s;
         string full;
@@ -57,7 +59,7 @@ namespace Iskra
             popup.Visible = false;
             Controls.Add(popup); Controls.Add(ui);
             Load += async (s, e) => await Guard(Start);
-            Resize += (s, e) => { Place(); Send("window", new { maximized = WindowState == FormWindowState.Maximized }); };
+            Resize += (s, e) => { Place(); Ease(); Send("window", new { maximized = WindowState == FormWindowState.Maximized }); };
             Deactivate += (s, e) => Send("blur", null);
             Activated += (s, e) => { if (!secret) Send("default", new { on = Links.Mine }); };
             timer.Tick += async (s, e) => await Guard(Tick);
@@ -146,11 +148,12 @@ namespace Iskra
                     }
                     if (!secret)
                     {
-                        Filters.Gestures = B(m, "gestures"); updates = B(m, "updates"); Filters.Motion = B(m, "motion");
+                        Filters.Gestures = B(m, "gestures"); updates = B(m, "updates"); Filters.Motion = B(m, "motion"); Filters.Eco = B(m, "eco");
                         Filters.Focus = ((IEnumerable)m["focus"]).Cast<string>().ToArray();
                     }
                     text = (Dictionary<string, object>)m["text"];
                     foreach (var x in pages.Values.ToList()) if (x.Ready.IsCompleted) await Smooth(x);
+                    Ease();
                     BackColor = ColorTranslator.FromHtml(S(m, "bg"));
                     var scheme = B(m, "night") ? CoreWebView2PreferredColorScheme.Dark : CoreWebView2PreferredColorScheme.Light;
                     foreach (var x in pages.Values) if (x.View.CoreWebView2 != null) x.View.CoreWebView2.Profile.PreferredColorScheme = scheme;
@@ -165,7 +168,7 @@ namespace Iskra
                 case "close": if (p != null) { pages.Remove(id); Controls.Remove(p.View); p.View.Dispose(); } break;
                 case "layout":
                     var show = ((IEnumerable)m["show"]).Cast<Dictionary<string, object>>().ToDictionary(x => S(x, "id"), Rect);
-                    foreach (var x in pages.Values) { x.Shown = show.TryGetValue(x.Id, out var r); if (x.Shown) { x.Rect = r; x.Seen = DateTime.Now; } }
+                    foreach (var x in pages.Values) { bool was = x.Shown; x.Shown = show.TryGetValue(x.Id, out var r); if (x.Shown) x.Rect = r; if (x.Shown || was) x.Seen = x.Left = DateTime.Now; } // время идёт с момента, когда со страницы ушли
                     Place();
                     if (wantFocus != null && pages.TryGetValue(wantFocus, out var w) && w.Shown) { wantFocus = null; await w.Ready; if (!w.View.IsDisposed) w.View.Focus(); }
                     break;
@@ -201,6 +204,7 @@ namespace Iskra
                 case "external": // если «Искра» сама браузер по умолчанию, ссылка вернулась бы к ней же
                     if (IsWeb(S(m, "url"))) Process.Start(new ProcessStartInfo((Links.Mine ? "microsoft-edge:" : "") + S(m, "url")) { UseShellExecute = true });
                     break;
+                case "mem": Send("result", new { id = S(m, "tag"), value = Memory() }); break;
                 case "hints": Send("result", new { id = S(m, "tag"), value = secret ? "" : await Hints(S(m, "engine"), S(m, "lang"), S(m, "q")) }); break;
                 case "isdefault": Send("default", new { on = Links.Mine }); break;
                 case "makedefault": Links.Register(); Links.Settings(); break;
@@ -238,7 +242,7 @@ namespace Iskra
                 case "sleepall":
                     int slept = 0;
                     foreach (var x in pages.Values.ToList()) if (await Sleep(x)) slept++;
-                    Send("slept", new { n = slept });
+                    if (!B(m, "quiet")) Send("slept", new { n = slept });
                     break;
                 case "min": WindowState = FormWindowState.Minimized; break;
                 case "max": WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; break;
@@ -344,9 +348,15 @@ namespace Iskra
         async Task Smooth(Page p)
         {
             var c = p.View.IsDisposed ? null : p.View.CoreWebView2;
-            if (c == null || p.Id.StartsWith("q") || (p.Motion != null) == Filters.Motion) return;
-            if (Filters.Motion) { p.Motion = ""; p.Motion = await c.AddScriptToExecuteOnDocumentCreatedAsync(motion ??= File.ReadAllText(Path.Combine(Program.App, "data", "motion.js"), Encoding.UTF8)); }
-            else { string was = p.Motion; p.Motion = null; if (was != "") c.RemoveScriptToExecuteOnDocumentCreated(was); }
+            string want = Filters.Eco ? "eco" : Filters.Motion ? "motion" : null;
+            if (c == null || p.Id.StartsWith("q") || p.Kind == want) return;
+            p.Kind = want;
+            if (p.Motion != null) { c.RemoveScriptToExecuteOnDocumentCreated(p.Motion); p.Motion = null; }
+            if (want == null) return;
+            if (!scripts.TryGetValue(want, out string js)) scripts[want] = js = Data(want);
+            string got = await c.AddScriptToExecuteOnDocumentCreatedAsync(js);
+            if (p.View.IsDisposed) return;
+            if (p.Kind == want && p.Motion == null) p.Motion = got; else c.RemoveScriptToExecuteOnDocumentCreated(got); // пока скрипт добавлялся, настройку переключили
         }
         /// Стили добавляются через adoptedStyleSheets: их не запрещает политика безопасности сайта.
         async Task Style(Page p)
@@ -496,7 +506,51 @@ namespace Iskra
                     foreach (string u in got) if (IsWeb(u)) Send("open", new { url = u });
                 }
             }
-            foreach (var p in pages.Values.ToList()) if ((DateTime.Now - p.Seen).TotalMinutes >= 10) { p.Seen = DateTime.Now; await Sleep(p); }
+            foreach (var p in pages.Values.ToList())
+            {
+                bool eco = Filters.Eco && !p.Id.StartsWith("q");
+                if ((DateTime.Now - p.Seen).TotalMinutes >= (eco ? 2 : 10))
+                {
+                    p.Seen = DateTime.Now;
+                    if (eco) await Check(p);
+                    await Sleep(p);
+                }
+                // Спящая вкладка всё ещё занимает память. В экономном режиме её можно закрыть совсем: откроется заново по нажатию.
+                // В инкогнито так нельзя: вместе с последней страницей пропали бы входы на сайты.
+                if (eco && !secret && !p.Draft && !p.Shown && (DateTime.Now - p.Left).TotalMinutes >= 8 && !p.View.IsDisposed && p.View.CoreWebView2?.IsSuspended == true)
+                {
+                    p.Left = DateTime.Now;
+                    Send("unload", new { id = p.Id });
+                }
+            }
+        }
+        /// Запоминает, есть ли на странице несохранённое. Спящую страницу спросить уже нельзя.
+        async Task Check(Page p)
+        {
+            if (p.View.IsDisposed || p.Shown || p.View.CoreWebView2 == null || p.View.CoreWebView2.IsSuspended) return;
+            p.Draft = true;
+            p.Draft = await p.View.CoreWebView2.ExecuteScriptAsync(draft ??= Data("draft")) != "false";
+        }
+        /// В экономном режиме свёрнутое окно отдаёт память. Страницы при этом работают, музыка играет.
+        void Ease()
+        {
+            var level = Filters.Eco && WindowState == FormWindowState.Minimized ? CoreWebView2MemoryUsageTargetLevel.Low : CoreWebView2MemoryUsageTargetLevel.Normal;
+            foreach (var p in pages.Values.ToList())
+            {
+                var c = p.View.IsDisposed ? null : p.View.CoreWebView2;
+                try { if (c != null && !c.IsSuspended && c.MemoryUsageTargetLevel != level) c.MemoryUsageTargetLevel = level; }
+                catch (Exception x) when (x is COMException || x is InvalidOperationException || x is NotImplementedException) { } // старый движок так не умеет
+            }
+        }
+        /// Сколько мегабайт занимают «Искра» и все её страницы.
+        static string Memory()
+        {
+            long sum = 0;
+            using (var me = Process.GetCurrentProcess()) sum = me.PrivateMemorySize64;
+            foreach (var i in Program.Env.GetProcessInfos())
+                try { using (var q = Process.GetProcessById(i.ProcessId)) sum += q.PrivateMemorySize64; }
+                catch (Exception x) when (x is ArgumentException || x is InvalidOperationException || x is System.ComponentModel.Win32Exception) { } // процесс уже закрылся
+            return (sum / 1048576).ToString();
         }
         /// Замораживает страницу, которой нет на экране и которая не играет звук.
         async Task<bool> Sleep(Page p)

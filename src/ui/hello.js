@@ -49,7 +49,7 @@ function cityPick(done) {
 }
 
 // ───────── встреча
-const calm = () => !D.settings.anim || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = () => !moves() || matchMedia('(prefers-reduced-motion: reduce)').matches;
 function byeHello() {
   if (!hello) return; const h = hello; hello = null; document.body.classList.remove('hi'); h.off = true; removeEventListener('keydown', h.key, true);
   layout(); if (cur?.url) send('focus', { id: cur.id }); else $('.start form input')?.focus();
@@ -114,4 +114,4 @@ const paintAgain = () => { document.querySelectorAll('.pane').forEach((p) => { i
 const cityRow = () => el('div', {}, el('div', { className: 'set' }, el('span', {}, 'Город для погоды', el('small', { className: D.weather?.city ? 'mine' : '', textContent: D.weather?.city || 'Не выбран' })), D.weather?.city ? btn2('Убрать', () => { D.weather = { no: true }; save(); paintAgain(); fillSide(); }) : null), D.weather?.city ? null : cityPick(() => { weather().then(paintAgain); fillSide(); }));
 
 const initHello = EV.init;
-EV.init = (d) => { initHello(d); if (d.saved && !secret && !d.url && D.settings.hello) showHello(); };
+EV.init = (d) => { initHello(d); if (d.saved && !secret && !d.url && D.settings.hello && !eco()) showHello(); };

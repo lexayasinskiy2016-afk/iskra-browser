@@ -87,7 +87,7 @@ async function checkPage(w) {
 async function watchTick(force, age = 0) { // age: не трогать страницы, проверенные меньше стольких минут назад
   if (secret || watching) return;
   watching = true; if (side === 'watch') fillSide();
-  try { for (const w of [...plural('watch')]) { if ((!force && (gaming || Date.now() - (w.last || 0) < w.every * 60e3)) || (age && Date.now() - (w.last || 0) < age * 60e3) || isDistract(w.u)) continue; await checkPage(w); watchMark(); hello?.news?.(); if (side === 'watch') fillSide(); } }
+  try { for (const w of [...plural('watch')]) { if ((!force && (gaming || eco() || Date.now() - (w.last || 0) < w.every * 60e3)) || (age && Date.now() - (w.last || 0) < age * 60e3) || isDistract(w.u)) continue; await checkPage(w); watchMark(); hello?.news?.(); if (side === 'watch') fillSide(); } }
   finally { watching = false; watchMark(); if (side === 'watch') fillSide(); }
 }
 const watchMark = () => $('#rail [data-p=tools]').classList.toggle('live', plural('watch').some((w) => w.news?.length));
@@ -109,7 +109,7 @@ VIEWS.watch = () => {
         el('label', { className: 'set' }, el('span', {}, 'Следить и за цифрами', el('small', { textContent: 'Для цен и счёта. На других сайтах будет много лишних сообщений' })), el('input', { type: 'checkbox', checked: w.dig, onchange: (e) => { w.dig = e.target.checked; w.seen = null; w.last = 0; save(); watchTick(); } })));
     }),
     L.length ? el('div', { className: 'btns' }, btn2(watching ? 'Проверяю…' : 'Проверить сейчас', () => watchTick(true))) : null,
-    el('p', { className: 'e', textContent: '«Искра» сама открывает страницу в фоне и сообщает о новом тексте. Работает, пока «Искра» запущена.' })];
+    el('p', { className: 'e', textContent: (eco() ? 'В экономном режиме страницы сами не проверяются. Нажмите «Проверить сейчас».' : '«Искра» сама открывает страницу в фоне и сообщает о новом тексте. Работает, пока «Искра» запущена.') })];
 };
 
 // ───────── набор вкладок кодом
