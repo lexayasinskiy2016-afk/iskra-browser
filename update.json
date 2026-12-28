@@ -1,6 +1,6 @@
 {
- "version": "2.7.1",
- "url": "https://raw.githubusercontent.com/lexayasinskiy2016-afk/iskra-browser/main/download/Iskra-2.7.1-windows.zip",
- "sha256": "2af5285882248e4679372f0711c8470a81eafe058356f389345b11dea69d5fbf",
- "notes": "Подсказки при поиске"
+ "version": "2.8.0",
+ "url": "https://raw.githubusercontent.com/lexayasinskiy2016-afk/iskra-browser/main/download/Iskra-2.8.0-windows.zip",
+ "sha256": "1793f535e35b370cdbc90d58d8634baf08b13de84b77aef6404c40a89007adc7",
+ "notes": "Переводчик: кнопка в адресной строке, выбор языка, перевод выделенного текста"
 }

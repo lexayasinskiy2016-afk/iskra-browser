@@ -1,6 +1,10 @@
 'use strict';
 // Русская надпись: [українська, English, polski, Deutsch]
 const WORDS = {
+  "Перевести": ["Перекласти", "Translate", "Przetłumacz", "Übersetzen"],
+  "Переводить сайты на": ["Перекладати сайти на", "Translate sites to", "Tłumacz strony na", "Seiten übersetzen in"],
+  "Переводчик": ["Перекладач", "Translator", "Tłumacz", "Übersetzer"],
+  "Показать оригинал": ["Показати оригінал", "Show original", "Pokaż oryginał", "Original anzeigen"],
   "Подсказки при поиске": ["Підказки під час пошуку", "Search suggestions", "Podpowiedzi wyszukiwania", "Suchvorschläge"],
   "То, что вы печатаете, видит выбранный поисковик. В инкогнито выключено": ["Те, що ви друкуєте, бачить вибраний пошуковик. В інкогніто вимкнено", "The chosen search engine sees what you type. Off in incognito", "Wybrana wyszukiwarka widzi to, co piszesz. Wyłączone w incognito", "Die gewählte Suchmaschine sieht deine Eingabe. Inkognito ausgeschaltet"],
   "Плитки": ["Плитки", "Tiles", "Kafelki", "Kacheln"],

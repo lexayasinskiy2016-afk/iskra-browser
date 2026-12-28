@@ -369,6 +369,7 @@ namespace Iskra
             if (text != "")
             {
                 Item(T("Искать «{}»").Replace("{}", (text.Length > 24 ? text.Substring(0, 24) + "…" : text).Replace("&", "&&")), () => Send("search", new { text, opener = p.Id }));
+                if (!secret) Item(T("Перевести"), () => Send("translate", new { text }));
                 if (!secret) Item(T("Добавить в заметки"), () => Send("note", new { text, url = page }));
                 if (!secret) Item(T("Добавить в конспект"), () => Send("digest", new { text, url = page }));
             }
