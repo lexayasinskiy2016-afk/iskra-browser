@@ -9,7 +9,7 @@ const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
 
 const ENGINES = { google: ['Google', 'https://www.google.com/search?q='], yandex: ['Яндекс', 'https://yandex.ru/search/?text='], duck: ['DuckDuckGo', 'https://duckduckgo.com/?q='], bing: ['Bing', 'https://www.bing.com/search?q='] };
 const D = {
-  settings: { theme: 'ember', look: 'neo', accent: '', search: 'google', ads: true, restore: true, autopip: true, live: '', own: '141a2b1d2540f0f2ffff8ad4', tasks: true, gestures: true, updates: true, anim: true, hello: true, lang: '' },
+  settings: { theme: 'ember', look: 'neo', accent: '', search: 'google', ads: true, restore: true, autopip: true, live: '', own: '141a2b1d2540f0f2ffff8ad4', tasks: true, gestures: true, updates: true, hints: true, anim: true, hello: true, lang: '' },
   bookmarks: [], history: [], downloads: [], allow: [], dark: [], notes: '', blocked: 0, session: [], active: 0, sideW: 400, tasks: [], names: '', best: 0, records: {}, focus: { until: 0, sites: 'youtube.com, tiktok.com, instagram.com, twitch.tv, roblox.com, netflix.com' },
   spaces: [{ id: 's1', name: 'Главное' }], space: 's1',
   panels: [{ id: 'pTg', url: 'https://web.telegram.org/a/', title: 'Telegram' }, { id: 'pWa', url: 'https://web.whatsapp.com/', title: 'WhatsApp' }, { id: 'pMu', url: 'https://music.youtube.com/', title: 'YouTube Music' }],
@@ -22,6 +22,7 @@ const lastIn = {}; // последняя вкладка каждого прос�
 // ───────── адреса
 const isWeb = (u) => /^https?:\/\//i.test(u || '');
 const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+const isSearch = (u) => /^https?:\/\/(www\.)?(google\.[a-z.]+\/(search|url)|bing\.com\/search|duckduckgo\.com\/(html\/)?\?|(yandex|ya)\.[a-z.]+\/search)/i.test(u) || /^https?:\/\/accounts\./i.test(u); // страницам поиска и входа не место среди любимых сайтов
 const searchUrl = (q) => (ENGINES[D.settings.search] || ENGINES.google)[1] + encodeURIComponent(q.trim());
 function asUrl(t) {
   const s = t.trim();
@@ -211,10 +212,10 @@ function paintPanes() {
 }
 function startView(t) {
   const input = el('input', { placeholder: tr('Искать в {} или ввести адрес', ENGINES[D.settings.search][0]), autocomplete: 'off' });
-  const f = el('form', { onsubmit: (e) => { e.preventDefault(); if (input.value.trim()) go(resolve(input.value), t); } });
-  f.innerHTML = icon('search'); f.append(input);
+  const f = el('form');
+  f.innerHTML = icon('search'); f.append(input); hintField(input, (v) => go(resolve(v), t));
   const seen = new Set();
-  const list = [...D.bookmarks, ...(secret ? [] : [...D.history].sort((a, b) => b.n - a.n))].filter((x) => { const h = host(x.url); return h && !seen.has(h) && seen.add(h); }).slice(0, 12);
+  const list = [...D.bookmarks, ...(secret ? [] : D.history.filter((x) => !isSearch(x.url)).sort((a, b) => b.n - a.n))].filter((x) => { const h = host(x.url); return h && !seen.has(h) && seen.add(h); }).slice(0, 12);
   const dial = el('div', { className: 'dial' }, ...list.map((x) => { const b = el('button', { title: x.url, onclick: (e) => (e.ctrlKey ? open(x.url, true) : go(x.url, t)) }, badge(x.url, x.title, x.icon, true), el('span', { textContent: nameOf(x) })); b.onauxclick = (e) => { if (e.button === 1) open(x.url, true); }; return b; }));
   const note = el('p', { className: 'n', textContent: secret ? 'Инкогнито: история и куки исчезнут, когда вы закроете окно. Скачанные файлы останутся, а провайдер и сами сайты по-прежнему видят ваши посещения.' : D.blocked ? tr('Заблокировано рекламы и слежки: {}', D.blocked.toLocaleString(lang)) : 'Нажмите Ctrl+K: быстрые команды найдут вкладку, сайт или нужное действие.' });
   const cv = el('canvas'), v = el('div', { className: 'start' }, cv, el('div', { className: 'col' }, el('div', { className: 'find' }, f, secret ? null : el('button', { className: 'sit', type: 'button', title: 'Огонёк: погода и новое на сайтах', onclick: showHello }, flame())), dial, note));
@@ -312,7 +313,7 @@ const VIEWS = {
     return [row('Язык', '', el('select', { id: 'lang', onchange: (e) => { setLang(e.target.value); set('lang', e.target.value); els.forEach((e) => { e.dataset.k = ''; }); } }, ...Object.entries(LANGS).map(([k, v]) => el('option', { value: k, textContent: v, selected: lang === k })))), row('Внешний вид', '', el('select', { id: 'look', onchange: (e) => { set('look', e.target.value); layout(); } }, ...[['neo', 'Новый'], ['old', 'Классический']].map(([k, n]) => el('option', { value: k, textContent: n, selected: s.look === k })))), el('h3', { textContent: 'Тема' }), el('div', { className: 'themes' }, ...Object.entries(THEMES).map(([k, t]) => { const b = el('button', { className: s.theme === k ? 'on' : '', onclick: () => set('theme', k) }, el('span', { textContent: t[0] }), el('i')); b.style.background = t[3]; b.style.color = t[5]; b.lastChild.style.background = t[7]; return b; })),
       ...(s.theme === 'own' ? ownView(set) : []), s.theme === 'own' ? null : row('Свой цвет', '', el('span', { className: 'cl' }, s.accent ? el('button', { className: 'btn', textContent: 'Сбросить', onclick: () => set('accent', '') }) : null, el('input', { type: 'color', value: s.accent || THEMES[s.theme]?.[7] || '#ff7a3d', onchange: (e) => set('accent', e.target.value) }))),
       el('div', { className: 'set' }, el('span', {}, 'Свой фон', el('small', { textContent: 'Картинка на стартовой странице' })), el('span', { className: 'cl' }, wall.get() ? el('button', { className: 'btn', textContent: 'Убрать', onclick: () => { wall.del(); set('theme', s.theme); } }) : null, el('button', { className: 'btn', textContent: 'Выбрать', onclick: () => { const i = el('input', { type: 'file', accept: 'image/*' }); i.onchange = async () => { if (i.files[0] && await pickWall(i.files[0])) set('theme', s.theme); }; i.click(); } }))),
-      el('h3', { textContent: 'Работа' }), row('Поиск', '', el('select', { onchange: (e) => set('search', e.target.value) }, ...Object.entries(ENGINES).map(([k, v]) => el('option', { value: k, textContent: v[0], selected: s.search === k })))),
+      el('h3', { textContent: 'Работа' }), row('Поиск', '', el('select', { onchange: (e) => set('search', e.target.value) }, ...Object.entries(ENGINES).map(([k, v]) => el('option', { value: k, textContent: v[0], selected: s.search === k })))), check('hints', 'Подсказки при поиске', 'То, что вы печатаете, видит выбранный поисковик. В инкогнито выключено'),
       defaultRow(), check('restore', 'Открывать прошлые вкладки'), check('autopip', 'Видео в мини-окне', 'Когда уходите с вкладки, где играет видео'), row('Живой фон', 'На стартовой странице', el('select', { id: 'live', onchange: (e) => set('live', e.target.value) }, ...Object.entries(LIVE).map(([k, v]) => el('option', { value: k, textContent: v, selected: s.live === k })))), check('anim', 'Плавные анимации', 'В «Искре» и на сайтах, которые откроете потом'), check('hello', 'Огонёк встречает при запуске', 'Время, погода и новое на любимых сайтах'), cityRow(), check('tasks', 'Задачи на стартовой'), check('gestures', 'Жесты мышью', 'Правая кнопка и движение: ← назад, → вперёд, ↑ вверх, ↓ вниз'),
       check('updates', 'Обновлять «Искру» автоматически', 'Новая версия устанавливается после перезапуска'), el('div', { className: 'btns' }, el('button', { className: 'btn', textContent: 'Проверить обновления', onclick: () => { if (fresh) return restart(); toast('Проверяю обновления…'); send('update'); } })),
       el('h3', { textContent: 'Защита' }), check('ads', 'Блокировать рекламу и слежку', 'Для одного сайта: щит в адресной строке'), ...drop('Реклама разрешена', 'allow'), ...drop('Затемнённые сайты', 'dark'),
@@ -335,12 +336,12 @@ function showPopup(kind, items, x, y, w, extra = {}) {
   const h = Math.min(innerHeight - 16, items.reduce((a, i) => a + (i.sep ? 9 : 36), kind === 'palette' ? 64 : 12));
   if (kind === 'menu') { x = Math.max(4, Math.min(x, innerWidth - w - 6)); y = Math.max(4, Math.min(y, innerHeight - h - 6)); }
   const first = pop?.kind !== kind;
-  pop = { kind, items };
-  send('popup', { rect: px({ left: x, top: y, width: w, height: h }), focus: first && kind !== 'suggest', data: { kind, theme: D.settings.theme, accent: D.settings.accent, own: D.settings.own, anim: D.settings.anim, first, items: items.map(({ run, ...i }) => ({ ...i, label: i.label && tr(i.label), note: i.note && tr(i.note) })), ...extra, hint: extra.hint && tr(extra.hint) } });
+  pop = { kind, items, x, y, w };
+  send('popup', { rect: px({ left: x, top: y, width: w, height: h }), focus: first && kind !== 'suggest', data: { kind, theme: D.settings.theme, accent: D.settings.accent, own: D.settings.own, anim: D.settings.anim, first, items: items.map(({ run, ...i }) => ({ ...i, label: i.label && (i.raw ? i.label : tr(i.label)), note: i.note && tr(i.note) })), ...extra, hint: extra.hint && tr(extra.hint) } });
 }
 function closePopup() { if (pop) { pop = null; send('popup', { rect: null }); } }
 const menu = (items, x, y) => showPopup('menu', items, x, y, 290);
-document.addEventListener('mousedown', (e) => { if (pop && !(pop.kind === 'suggest' && e.target === addr)) closePopup(); }, true);
+document.addEventListener('mousedown', (e) => { if (pop && !(pop.kind === 'suggest' && e.target === field)) closePopup(); }, true);
 
 function actions() {
   const c = cur, web = isWeb(c.url), h = host(c.url);
@@ -410,7 +411,7 @@ function found(q, pal) {
     const cv = convert(q); if (cv) out.push({ icon: 'bolt', label: '= ' + cv, note: 'Скопировать', run: () => navigator.clipboard.writeText(cv).then(() => toast(tr('Скопировано: {}', cv)), () => toast('= ' + cv)) });
     if (k) out.push({ icon: 'search', label: k.text, note: tr('Искать: {}', tr(k.name)), run: () => (pal ? newTab(k.url) : go(k.url)) });
   }
-  if (s && !pal) { const u = asUrl(q); if (u) out.push({ icon: 'globe', label: q.trim(), note: 'Перейти', run: () => go(u) }); out.push({ icon: 'search', label: q.trim(), note: tr('Искать: {}', ENGINES[D.settings.search][0]), run: () => go(searchUrl(q)) }); }
+  if (s && !pal) { const u = asUrl(q); if (u) out.push({ icon: 'globe', label: q.trim(), note: 'Перейти', run: () => go(u) }); out.push({ icon: 'search', label: q.trim(), raw: true, first: true, note: tr('Искать: {}', ENGINES[D.settings.search][0]), run: () => go(searchUrl(q)) }); }
   add(tabs.filter((t) => t !== cur), pal ? 5 : 2, 'folder', 'Открытая вкладка', activate);
   if (pal) out.push(...actions().filter((a) => !a.sep && (!s || ok(a))).slice(0, s ? 6 : 5));
   if (s) { add(D.bookmarks, 3, 'star', '', (x) => go(x.url)); if (!secret) add([...D.history].sort((a, b) => host(b.url).startsWith(s) - host(a.url).startsWith(s) || b.n - a.n), 4, 'clock', '', (x) => go(x.url)); }
@@ -420,18 +421,34 @@ function found(q, pal) {
 const palette = (q = '') => { const w = Math.min(620, innerWidth - 80); showPopup('palette', found(q, true), (innerWidth - w) / 2, 96, w, { hint: 'Вкладка, сайт или действие' }); };
 function runItem(i) { const it = pop?.items[i]; if (!it) return; typing = false; if (it.keep) pop = { kind: 'none', items: [] }; else closePopup(); it.run(); }
 
-// ───────── адресная строка
-const addr = $('#addr');
-let sel = -1;
-const suggest = () => { const l = found(addr.value); if (!addr.value.trim() || !l.length) return closePopup(); const r = $('#omni').getBoundingClientRect(); showPopup('suggest', l, r.left, r.bottom + 5, r.width, { sel }); };
-addr.oninput = () => { typing = true; sel = -1; suggest(); };
+// ───────── подсказки: одинаковые в адресной строке и в поиске новой вкладки
+const addr = $('#addr'), hintsOf = new Map();
+let sel = -1, field = addr, hints = [], hintT;
+const hintsOk = (q) => D.settings.hints && !secret && q.length > 0 && q.length <= 100 && !asUrl(q) && !/:\/\/|@/.test(q); // адреса, почта и инкогнито поисковику не отправляются
+async function fetchHints(q, inp) {
+  const key = D.settings.search + lang + q; let l = hintsOf.get(key);
+  if (!l) { const r = parse(await ask('hints', { engine: D.settings.search, lang, q })); l = Array.isArray(r?.[1]) ? r[1].filter((x) => typeof x === 'string' && x.length < 200).slice(0, 8) : []; if (l.length) { hintsOf.set(key, l); if (hintsOf.size > 300) hintsOf.delete(hintsOf.keys().next().value); } }
+  if (field !== inp || inp.value.trim() !== q || sel >= 0 || !typing) return;
+  hints = l; suggest(true);
+}
+function suggest(ready) {
+  const q = field.value.trim(), low = q.toLowerCase(); if (!q) return closePopup();
+  if (ready !== true) { clearTimeout(hintT); if (hintsOk(q)) { const inp = field, now = hintsOf.has(D.settings.search + lang + q); hintT = setTimeout(() => fetchHints(q, inp), now ? 0 : 130); hints = hints.filter((x) => x.toLowerCase().startsWith(low)); } else hints = []; }
+  const l = found(q), at = l.findIndex((x) => x.first) + 1, more = hints.filter((x) => x.toLowerCase() !== low).slice(0, 6).map((x) => ({ icon: 'search', label: x, raw: true, run: () => go(searchUrl(x)) }));
+  l.splice(at, 0, ...more); if (!l.length) return closePopup();
+  const r = (field === addr ? $('#omni') : field.form).getBoundingClientRect(); showPopup('suggest', l.slice(0, 10), r.left, r.bottom + 5, r.width, { sel });
+}
+function hintField(inp, submit) { // submit: что сделать по Enter без выбранной подсказки
+  inp.addEventListener('input', () => { field = inp; typing = true; sel = -1; suggest(); });
+  inp.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== inp) { if (inp === addr || field === inp) typing = false; if (pop?.kind === 'suggest' && field === inp) closePopup(); if (inp === addr) paint(); } }, 180));
+  inp.addEventListener('keydown', (e) => {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && pop?.kind === 'suggest' && field === inp) { e.preventDefault(); const n = pop.items.length; sel = e.key === 'ArrowDown' ? (sel + 1) % n : (sel <= 0 ? n : sel) - 1; showPopup('suggest', pop.items, pop.x, pop.y, pop.w, { sel }); }
+    if (e.key === 'Escape') { typing = false; closePopup(); if (inp === addr) { paint(); addr.select(); } }
+  });
+  inp.form.onsubmit = (e) => { e.preventDefault(); clearTimeout(hintT); if (pop?.kind === 'suggest' && field === inp && sel >= 0) return runItem(sel); const v = inp.value; typing = false; closePopup(); if (v.trim()) { inp.blur(); submit(v); } };
+}
+hintField(addr, (v) => go(resolve(v)));
 addr.onfocus = () => setTimeout(() => { if (!typing) addr.select(); });
-addr.onblur = () => setTimeout(() => { if (document.activeElement !== addr) { typing = false; if (pop?.kind === 'suggest') closePopup(); paint(); } }, 180);
-addr.onkeydown = (e) => {
-  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && pop) { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + pop.items.length) % pop.items.length; suggest(); }
-  if (e.key === 'Escape') { typing = false; closePopup(); paint(); addr.select(); }
-};
-$('#omni').onsubmit = (e) => { e.preventDefault(); const v = addr.value; if (pop?.kind === 'suggest' && sel >= 0) return runItem(sel); typing = false; closePopup(); if (v.trim()) { addr.blur(); go(resolve(v)); } };
 
 let toastT;
 function toast(text, path) { const t = $('#toast'); t.textContent = text; t.title = path ? 'Показать в папке' : ''; t.hidden = false; t.className = path ? 'link' : ''; t.onclick = () => { if (path) send('download', { key: '', op: 'folder', path }); t.hidden = true; }; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 5000); }

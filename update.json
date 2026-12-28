@@ -1,6 +1,6 @@
 {
- "version": "2.7.0",
- "url": "https://raw.githubusercontent.com/lexayasinskiy2016-afk/iskra-browser/main/download/Iskra-2.7.0-windows.zip",
- "sha256": "6edfde70603d02064dc8b295abce8e00c7ec8b3514d5c3f51ca7221c60d30614",
- "notes": "Полностью новый вид, новые часы, меню по группам, живой Огонёк в интерфейсе"
+ "version": "2.7.1",
+ "url": "https://raw.githubusercontent.com/lexayasinskiy2016-afk/iskra-browser/main/download/Iskra-2.7.1-windows.zip",
+ "sha256": "2af5285882248e4679372f0711c8470a81eafe058356f389345b11dea69d5fbf",
+ "notes": "Подсказки при поиске"
 }

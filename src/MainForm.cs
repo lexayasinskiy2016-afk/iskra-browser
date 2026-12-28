@@ -201,6 +201,7 @@ namespace Iskra
                 case "external": // если «Искра» сама браузер по умолчанию, ссылка вернулась бы к ней же
                     if (IsWeb(S(m, "url"))) Process.Start(new ProcessStartInfo((Links.Mine ? "microsoft-edge:" : "") + S(m, "url")) { UseShellExecute = true });
                     break;
+                case "hints": Send("result", new { id = S(m, "tag"), value = secret ? "" : await Hints(S(m, "engine"), S(m, "lang"), S(m, "q")) }); break;
                 case "isdefault": Send("default", new { on = Links.Mine }); break;
                 case "makedefault": Links.Register(); Links.Settings(); break;
                 case "notify": Notify(S(m, "title"), S(m, "text"), S(m, "url")); break;
@@ -378,6 +379,18 @@ namespace Iskra
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Искра");
             Directory.CreateDirectory(dir);
             return Path.Combine(dir, name + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".png");
+        }
+        /// Подсказки поисковика. Запрос идёт без куки, поэтому он не связан с аккаунтом человека.
+        static readonly System.Net.Http.HttpClient net = new System.Net.Http.HttpClient(new System.Net.Http.HttpClientHandler { UseCookies = false }) { Timeout = TimeSpan.FromSeconds(4), MaxResponseContentBufferSize = 200000 };
+        static async Task<string> Hints(string engine, string lang, string q)
+        {
+            string e = Uri.EscapeDataString(q);
+            string url = engine == "yandex" ? "https://suggest.yandex.ru/suggest-ff.cgi?part=" + e
+                : engine == "duck" ? "https://duckduckgo.com/ac/?type=list&q=" + e
+                : engine == "bing" ? "https://api.bing.com/osjson.aspx?query=" + e
+                : "https://www.google.com/complete/search?client=firefox&ie=utf-8&oe=utf-8&hl=" + Uri.EscapeDataString(lang) + "&q=" + e;
+            try { return Encoding.UTF8.GetString(await net.GetByteArrayAsync(url)); }
+            catch (Exception x) when (x is System.Net.Http.HttpRequestException || x is TaskCanceledException) { return ""; } // нет сети: останутся свои подсказки
         }
         // ───────── обновления
         async Task Look(bool asked)
